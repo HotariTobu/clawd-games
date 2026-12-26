@@ -1,0 +1,259 @@
+[data-game="dance"] .play-shell {
+  background: #e9ded9;
+}
+[data-game="dance"] .board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+[data-game="dance"] .game-toolbar {
+  display: flex;
+}
+[data-game="dance"] #controls {
+  display: flex;
+  min-height: 46px;
+}
+.copy-heading {
+  flex: 0 0 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.copy-turn {
+  display: block;
+  height: 24px;
+  line-height: 24px;
+  font-size: clamp(14px, 2.5vw, 18px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.copy-progress {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  height: 16px;
+}
+.copy-dot {
+  width: 9px;
+  height: 9px;
+  border: 1px solid #75665e66;
+  border-radius: 50%;
+  background: #fff8;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.copy-dot.current {
+  background: #bd8053;
+  border-color: #bd8053;
+  transform: translateY(-3px) scale(1.25);
+}
+.copy-dot.done {
+  background: #718e79;
+  border-color: #718e79;
+  transform: translateY(-2px);
+}
+.copy-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  isolation: isolate;
+  gap: 6%;
+  border-radius: 36px 36px 16px 16px;
+  background: linear-gradient(#d7c7c155, #f4ebe666);
+  overflow: clip;
+}
+.stage-floor {
+  position: absolute;
+  inset: 64% 0 0;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(25% - 1px),
+      #9b7c6420 calc(25% - 1px) 25%
+    ),
+    linear-gradient(#cab39b55, #b79d8050);
+  border-top: 1px solid #af947c45;
+}
+.stage-light {
+  position: absolute;
+  top: -4%;
+  width: 54%;
+  height: 100%;
+  z-index: -1;
+  opacity: 0.12;
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  background: linear-gradient(#fff5cbaa, #fff6d355);
+  transition: opacity 0.25s;
+}
+.light-teacher {
+  left: -2%;
+}
+.light-partner {
+  right: -2%;
+  background: linear-gradient(#e3efdcaa, #e3efdc55);
+}
+[data-phase="watch"] .light-teacher,
+[data-phase="retry"] .light-teacher,
+[data-phase="input"] .light-partner,
+[data-phase="success"] .stage-light,
+[data-phase="complete"] .stage-light {
+  opacity: 1;
+}
+.copy-dancer {
+  width: min(38cqw, 280px, 58cqh);
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.copy-dancer img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  position: relative;
+  transform-origin: 50% 85%;
+}
+.dancer-shadow {
+  position: absolute;
+  left: 18%;
+  bottom: 9%;
+  width: 64%;
+  height: 6%;
+  border-radius: 50%;
+  background: #624c4420;
+}
+.dancer-label {
+  position: absolute;
+  top: -20px;
+  font-size: 12px;
+  color: #7e716a;
+  padding: 4px 12px;
+  border-radius: 20px;
+  border: 1px solid transparent;
+}
+[data-phase="watch"] .teacher .dancer-label,
+[data-phase="input"] .partner .dancer-label {
+  background: #fff9;
+  border-color: #fff9;
+  color: var(--ink);
+}
+.copy-result {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 28px;
+  color: #718e79;
+}
+[data-phase="success"] .dancer-shadow {
+  background: #718e7950;
+  box-shadow: 0 0 22px 14px #e0efcf60;
+}
+.copy-keys {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 0 14px;
+  flex: 0 0 auto;
+}
+.copy-key {
+  --panel: #d7b191;
+  position: relative;
+  width: clamp(60px, 21cqw, 110px);
+  height: clamp(48px, 12cqh, 76px);
+  border: 2px solid #a67c5c;
+  border-radius: 14px;
+  background: linear-gradient(#f9eddb, #e0c4a6);
+  box-shadow: 0 6px 0 #a67c5c;
+  color: #705039;
+  transform: perspective(300px) rotateX(12deg);
+  touch-action: manipulation;
+}
+.copy-key[data-direction="up"] {
+  --panel: #e8cc80;
+  background: linear-gradient(#fff5d8, #ebd296);
+  border-color: #ac945b;
+  box-shadow: 0 6px 0 #ac945b;
+  color: #78632e;
+}
+.copy-key[data-direction="right"] {
+  --panel: #aac7b2;
+  background: linear-gradient(#edf4e6, #c0d2b9);
+  border-color: #7f9a80;
+  box-shadow: 0 6px 0 #7f9a80;
+  color: #4e7058;
+}
+.copy-key:disabled {
+  cursor: default;
+  filter: saturate(0.5);
+  opacity: 0.65;
+}
+.copy-key:not(:disabled):hover {
+  filter: brightness(1.05);
+}
+.copy-key.pressed,
+.copy-key:not(:disabled):active,
+.copy-key.demonstrated {
+  transform: perspective(300px) rotateX(12deg) translateY(4px);
+  background: var(--panel);
+  box-shadow:
+    0 2px 0 #8e7963,
+    0 0 18px #fff6;
+  filter: none;
+  opacity: 1;
+}
+.panel-glint {
+  position: absolute;
+  inset: 5px;
+  border-radius: 8px;
+  border: 1px solid #fff6;
+  pointer-events: none;
+}
+.copy-key .ui-icon {
+  width: 28px;
+  height: 28px;
+  margin: auto;
+}
+@media (max-height: 500px) {
+  [data-game="dance"] .board {
+    gap: 4px;
+  }
+  .copy-heading {
+    flex-basis: 32px;
+    flex-direction: row;
+    gap: 16px;
+  }
+  .copy-turn {
+    font-size: 13px;
+  }
+  .copy-stage {
+    border-radius: 20px 20px 12px 12px;
+  }
+  .copy-dancer {
+    width: min(26cqw, 43cqh, 160px);
+  }
+  .dancer-label {
+    top: -8px;
+    font-size: 10px;
+    padding: 2px 8px;
+  }
+  .copy-result {
+    top: 3%;
+    font-size: 20px;
+  }
+  .copy-keys {
+    padding: 4px 0 8px;
+  }
+  .copy-key {
+    height: 44px;
+  }
+}

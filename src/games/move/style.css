@@ -1,0 +1,159 @@
+[data-game="move"] .board {
+  display: block;
+  touch-action: none;
+}
+.move-room {
+  position: absolute;
+  display: grid;
+  outline: 4px solid #8c927c;
+  border-radius: 4px;
+  background: #f6f2e980;
+}
+.room-cell {
+  padding: 0;
+  border: 1px dashed #8c927c55;
+  background: none;
+  min-width: 0;
+  min-height: 0;
+}
+.room-cell:hover {
+  background: #ffffffc0;
+}
+.move-piece {
+  position: absolute;
+  border: 2px solid #35352f55;
+  border-radius: 5px;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+  background-color: var(--piece-color);
+  background-image:
+    linear-gradient(to right, transparent calc(100% - 1px), #35352f40 0),
+    linear-gradient(to bottom, transparent calc(100% - 1px), #35352f40 0);
+  background-size: var(--cell) var(--cell);
+}
+.move-piece img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+}
+
+.piece-0 {
+  --piece-color: #d8a58a;
+}
+.piece-1 {
+  --piece-color: #c1cca5;
+}
+.piece-2 {
+  --piece-color: #c9bed8;
+}
+.piece-3 {
+  --piece-color: #ddcb91;
+}
+.piece-4 {
+  --piece-color: #b0cad1;
+}
+.piece-5 {
+  --piece-color: #d6afbd;
+}
+.move-piece.selected {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--paper);
+  z-index: 2;
+}
+.move-piece.dragging {
+  opacity: 0.55;
+  z-index: 8;
+  cursor: grabbing;
+  pointer-events: none;
+}
+.move-preview {
+  position: absolute;
+  display: grid;
+  pointer-events: none;
+  z-index: 10000;
+  border: 2px solid #567650;
+  background: #9cbe8a70;
+}
+.move-preview.invalid {
+  border-color: #a5493c;
+  background: #dcb09570;
+}
+.preview-cell {
+  border: 1px solid #56765070;
+}
+.preview-cell.conflict {
+  background: repeating-linear-gradient(
+    135deg,
+    #b45446a0 0 4px,
+    #f3d7cc90 4px 8px
+  );
+  border-color: #a5493c;
+}
+.room-clear {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  font-size: 52px;
+  color: #506847;
+  background: #f6f2e960;
+  pointer-events: none;
+  z-index: 10001;
+}
+.move-warning {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  text-align: center;
+  font-size: 12px;
+  color: #8c493c;
+  pointer-events: none;
+  margin: 0;
+}
+.move-room.dead-end {
+  outline-color: #b77662;
+}
+.move-piece.reconsider {
+  box-shadow: 0 0 0 2px #b77662;
+}
+
+[data-game="move"] #controls {
+  height: 64px;
+  display: flex;
+}
+.rotation-zone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 128px;
+  height: 60px;
+  border: 2px dashed #78866c;
+  border-radius: 18px;
+  background: #f6f2e960;
+  flex-shrink: 0;
+}
+.rotation-zone .ui-icon {
+  width: 38px;
+  height: 38px;
+  color: #5c6f51;
+}
+.rotation-zone.active {
+  background: #c2d5ad;
+  border-style: solid;
+  box-shadow: 0 0 0 4px #78906b30;
+}
+.rotation-shape {
+  display: block;
+  border: 2px solid #5c6f51;
+  border-radius: 3px;
+  background-image:
+    linear-gradient(to right, transparent calc(100% - 1px), #35352f50 0),
+    linear-gradient(to bottom, transparent calc(100% - 1px), #35352f50 0);
+  pointer-events: none;
+}

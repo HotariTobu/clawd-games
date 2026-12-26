@@ -1,0 +1,63 @@
+.launch-field {
+  position: absolute;
+  inset: 0;
+}
+.launch-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.launch-guide path {
+  stroke: #35352f50;
+  stroke-width: 3;
+  stroke-dasharray: 3 12;
+  stroke-linecap: round;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.launch-perch {
+  position: absolute;
+  left: 10%;
+  width: 18%;
+  height: 3%;
+  top: 69%;
+  border-radius: 50%;
+  background: #ad8e6c;
+  box-shadow: 0 8px 0 #ad8e6c30;
+}
+.launch-cushion {
+  position: absolute;
+  height: 6%;
+  min-height: 12px;
+  border-radius: 35%;
+  background: #a4b28b;
+  border: 2px solid #7d8d65;
+  box-shadow: 0 5px 0 #71845b35;
+}
+.launch-clawd {
+  position: absolute;
+  width: min(100px, 22cqw, 25cqh);
+  height: min(100px, 22cqw, 25cqh);
+  transform: translate(-50%, -90%);
+  background: none;
+  border: 0;
+  padding: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.launch-clawd:active {
+  cursor: grabbing;
+}
+.launch-clawd img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.launch-field:not([data-phase="aim"]) .launch-guide {
+  visibility: hidden;
+}
+.launch-field[data-phase="miss"] .launch-clawd {
+  visibility: hidden;
+}

@@ -1,0 +1,133 @@
+[data-game="find"] .board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.find-clue {
+  display: grid;
+  place-items: center;
+  height: clamp(44px, 12cqh, 76px);
+  --clue-size: clamp(44px,12cqh,76px);
+  flex: 0 0 auto;
+}
+.find-clue img {
+  width: var(--clue-size);
+  height: var(--clue-size);
+  min-height: 0;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #ffffff90;
+  box-shadow: 0 2px 0 #35352f15;
+}
+.find-meadow {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  border-radius: 40% 38% 20% 25%;
+  background: radial-gradient(ellipse at 45% 55%, #f6f2e975, transparent 72%);
+}
+.meadow-patch {
+  position: absolute;
+  border-radius: 50%;
+  background: #a6ab9220;
+  pointer-events: none;
+}
+.patch-one {
+  width: 28%;
+  height: 24%;
+  top: 9%;
+  left: 8%;
+  transform: rotate(-20deg);
+}
+.patch-two {
+  width: 35%;
+  height: 26%;
+  bottom: 12%;
+  right: 5%;
+  transform: rotate(12deg);
+}
+.patch-three {
+  width: 18%;
+  height: 16%;
+  bottom: 17%;
+  left: 17%;
+}
+.find-resident {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 35%;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+.find-resident img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: translateY(var(--hop, 0px));
+}
+.resident-shadow {
+  position: absolute;
+  bottom: 8%;
+  left: 15%;
+  width: 70%;
+  height: 5%;
+  background: #35352f0b;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.find-resident:hover .resident-shadow {
+  background: #35352f25;
+}
+.find-mark {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.find-resident.wrong .find-mark {
+  display: grid;
+  place-items: center;
+  color: #9d4b3b;
+  font-size: 24px;
+  background: #f6f2e970;
+}
+.find-resident.found .find-mark {
+  display: block;
+  color: #4f734c;
+  text-align: right;
+  border: 2px solid #789471;
+  font-size: 24px;
+  background: #ffffff20;
+}
+.find-resident.found {
+  z-index: 2;
+}
+@media (max-height: 500px) and (min-width: 550px) {
+  [data-game="find"] .board {
+    flex-direction: row;
+  }
+  .find-clue {
+    --clue-size: 60px;
+    height: 60px;
+    width: 60px;
+    align-self: center;
+  }
+}
+
+.find-facing {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.find-facing[data-mirrored="true"] {
+  transform: scaleX(-1);
+}
+.find-clue .find-facing {
+  width: var(--clue-size);
+  height: var(--clue-size);
+}

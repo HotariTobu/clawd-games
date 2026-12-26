@@ -1,0 +1,80 @@
+.hide-room {
+  position: absolute;
+  inset: 0;
+}
+.hide-room::after {
+  content: "";
+  position: absolute;
+  width: 88%;
+  left: 6%;
+  top: 67%;
+  height: 1px;
+  background: #35352f20;
+}
+.hide-box {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-10%);
+  padding: 0;
+  background: none;
+  border: 0;
+  transition: left 0.55s ease-in-out;
+  z-index: 1;
+}
+.box-face {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: #c99d73;
+  border: 2px solid #8d694d;
+  border-radius: 5px;
+  box-shadow: 0 6px 0 #35352f15;
+}
+.box-tape {
+  position: absolute;
+  left: 41%;
+  top: 0;
+  width: 18%;
+  height: 100%;
+  background: #e4c89b;
+}
+.box-seam {
+  position: absolute;
+  left: 0;
+  top: 18%;
+  width: 100%;
+  height: 1px;
+  background: #8d694d70;
+}
+.hidden-friend {
+  position: absolute;
+  left: 0;
+  top: -80%;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: translateY(65%);
+  transition:
+    transform 0.3s,
+    opacity 0.3s;
+}
+.hide-box.revealed .hidden-friend {
+  opacity: 1;
+  transform: translateY(0);
+}
+.hide-box:not(:disabled):hover .box-face {
+  border-color: #35352f;
+  box-shadow: 0 6px 0 #35352f30;
+}
+.hide-box.wrong .box-face {
+  background: #bb8270;
+}
+[data-game="hide"] [data-phase="peek"] .occupied {
+  z-index: 2;
+}
+[data-game="hide"] [data-phase="shuffle"] .hide-box:nth-child(odd) {
+  transform: translateY(-16%);
+}
+[data-game="hide"] [data-phase="complete"] .occupied .hidden-friend {
+  transform: translateY(-10%);
+}

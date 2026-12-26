@@ -1,0 +1,6 @@
+dist/
+node_modules/
+src/games/find/silhouettes.ts
+src/games/stack/outlines.ts
+src/index.html
+src/games/*/index.html

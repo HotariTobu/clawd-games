@@ -1,0 +1,23 @@
+{
+  "name": "clawd-games",
+  "description": "Clawdと遊ぶブラウザゲーム",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "dev": "bun --hot ./src/index.html \"./src/games/*/index.html\"",
+    "build": "bun scripts/build.ts",
+    "generate:site": "bun scripts/generate-site.ts",
+    "generate:cover": "bun scripts/generate-cover.ts",
+    "generate:find-silhouettes": "bun scripts/generate-find-silhouettes.ts",
+    "generate:stack-shapes": "bun scripts/generate-stack-shapes.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/bun": "^1.5.0",
+    "@types/matter-js": "^0.20.2"
+  },
+  "dependencies": {
+    "matter-js": "^0.20.0"
+  }
+}

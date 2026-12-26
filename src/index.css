@@ -1,0 +1,126 @@
+.site-header {
+  max-width: 1280px;
+  margin: auto;
+  padding: 24px;
+}
+.brand {
+  margin: 0;
+  line-height: 1;
+}
+.brand img {
+  display: block;
+  width: 136px;
+  max-width: 100%;
+  height: 40px;
+  object-fit: contain;
+  object-position: left;
+  image-rendering: auto;
+}
+.home {
+  max-width: 1280px;
+  margin: auto;
+  padding: 12px 24px 24px;
+}
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 20px;
+}
+.game-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid #35352f25;
+  border-radius: 18px;
+  box-shadow: 0 5px 0 #35352f30;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.card-art {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  height: clamp(140px, 24dvh, 225px);
+  padding: 12px;
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
+}
+.card-art img {
+  display: block;
+  width: 80%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+.game-card:hover,
+.game-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: #35352f70;
+  box-shadow: 0 7px 0 #35352f30;
+}
+.game-card:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #35352f30;
+}
+.card-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  min-height: 66px;
+  flex: 1;
+  background: #ffffff60;
+  border-top: 1px solid #35352f15;
+  border-radius: 0 0 16px 16px;
+}
+.card-info h2 {
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 700;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.card-play {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+@media (max-width: 900px) {
+  .site-header {
+    padding: 18px;
+  }
+  .home {
+    padding: 6px 16px 20px;
+  }
+  .game-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 14px;
+  }
+  .card-art {
+    height: clamp(110px, 17dvh, 170px);
+    padding: 8px;
+  }
+  .card-info {
+    padding: 10px;
+    gap: 6px;
+    min-height: 66px;
+  }
+  .card-info h2 {
+    font-size: 14px;
+  }
+  .card-play {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+}
