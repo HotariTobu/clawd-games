@@ -6,6 +6,10 @@ declare global {
 }
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
+import { mkdir, mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { projectPath } from "../scripts/lib/paths";
 import { characters } from "../src/shared/characters";
 import { Moving, generatedRooms } from "../src/games/move/model";
 
@@ -23,7 +27,7 @@ await page.addInitScript(() => {
 const base = process.env.BASE_URL ?? "http://localhost:3000";
 async function expectImage(selector: string, name: string, target = page) {
   const expected = Buffer.from(
-    await Bun.file(`src/assets/clawd/${name}.png`).arrayBuffer(),
+    await Bun.file(projectPath(`src/assets/clawd/${name}.png`)).arrayBuffer(),
   );
   await expect
     .poll(async () => {
@@ -587,8 +591,11 @@ try {
   await expect(page.locator(".cycle-result output")).toContainText(
     "飛ばした回数：",
   );
+  const artifactRoot = process.env.ARTIFACT_DIR ?? tmpdir();
+  await mkdir(artifactRoot, { recursive: true });
+  const artifactDirectory = await mkdtemp(join(artifactRoot, "clawd-browser-"));
   await page.screenshot({
-    path: `${process.env.ARTIFACT_DIR ?? "/private/var/folders/q6/7t5rk0ss207230x0jdwftznmwrz8q2/T/opencode"}/clawd-result-desktop.png`,
+    path: join(artifactDirectory, "clawd-result-desktop.png"),
   });
   await completed("launch");
   assert.notDeepEqual(
@@ -823,7 +830,7 @@ try {
     "clawd-in-the-mirror-room",
   ]) {
     const excluded = Buffer.from(
-      await Bun.file(`src/assets/clawd/${name}.png`).arrayBuffer(),
+      await Bun.file(projectPath(`src/assets/clawd/${name}.png`)).arrayBuffer(),
     );
     for (const source of assets) {
       const response = await page.request.get(

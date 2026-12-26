@@ -29,11 +29,16 @@ test("browser game cycles, keyboard focus and reset regressions", async () => {
       output += new TextDecoder().decode(value);
       url = output.match(/http:\/\/[^\s]+/)?.[0];
     }
-    const browser = Bun.spawn(["bun", "tests/play-browser.ts"], {
-      env: { ...process.env, BASE_URL: url.replace(/\/$/, "") },
-      stdout: "inherit",
-      stderr: "inherit",
-    });
+    const browser = Bun.spawn(
+      [process.execPath, projectPath("tests/play-browser.ts")],
+      {
+        // Run outside the project root to catch relative script and asset paths.
+        cwd: import.meta.dir,
+        env: { ...process.env, BASE_URL: url.replace(/\/$/, "") },
+        stdout: "inherit",
+        stderr: "inherit",
+      },
+    );
     try {
       expect(await browser.exited).toBe(0);
     } finally {
