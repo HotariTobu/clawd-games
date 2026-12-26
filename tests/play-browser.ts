@@ -2,9 +2,20 @@ declare global {
   interface Window {
     previewNodes: Element[];
     originalCards: Element[];
+    inputEvents: {
+      type: string;
+      target: string;
+      time: number;
+      phase?: string;
+    }[];
   }
 }
-import { chromium, expect } from "@playwright/test";
+import {
+  chromium,
+  expect,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -14,13 +25,77 @@ import { characters } from "../src/shared/characters";
 import { Moving, generatedRooms } from "../src/games/move/model";
 
 const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({ viewport: { width: 1000, height: 900 } });
+const artifactRoot = process.env.ARTIFACT_DIR ?? tmpdir();
+await mkdir(artifactRoot, { recursive: true });
+const artifactDirectory = await mkdtemp(join(artifactRoot, "clawd-browser-"));
 const errors: string[] = [];
-page.on("response", (response) => {
-  if (response.status() >= 400)
-    errors.push(`${response.status()} ${response.url()}`);
+const contexts: BrowserContext[] = [];
+async function observe(context: BrowserContext) {
+  contexts.push(context);
+  await context.tracing.start({
+    screenshots: true,
+    snapshots: true,
+    sources: true,
+  });
+  await context.addInitScript(() => {
+    window.inputEvents = [];
+    for (const type of [
+      "pointerdown",
+      "pointerup",
+      "pointercancel",
+      "touchstart",
+      "touchend",
+      "touchcancel",
+      "click",
+    ]) {
+      document.addEventListener(
+        type,
+        (event) => {
+          const target =
+            event.target instanceof Element
+              ? (event.target.closest("button, a") ?? event.target)
+              : null;
+          window.inputEvents.push({
+            type,
+            target: target
+              ? `${target.tagName}#${target.id}.${target.className}`
+              : "",
+            time: event.timeStamp,
+            phase: document.body?.dataset.cycle,
+          });
+          if (window.inputEvents.length > 100) window.inputEvents.shift();
+        },
+        true,
+      );
+    }
+  });
+  context.on("page", (page) => {
+    page.on("response", (response) => {
+      if (response.status() >= 400)
+        errors.push(`${response.status()} ${response.url()}`);
+    });
+    page.on("pageerror", (error) => errors.push(String(error)));
+  });
+}
+const context = await browser.newContext({
+  viewport: { width: 1000, height: 900 },
 });
-page.on("pageerror", (error) => errors.push(String(error)));
+await observe(context);
+const page = await context.newPage();
+async function start(target: Page) {
+  await expect(target.locator("body")).toHaveAttribute("data-cycle", "ready");
+  await expect(target.locator(".cycle-start")).toBeVisible();
+  if (target === page) await target.locator(".cycle-start").click();
+  else await target.locator(".cycle-start").tap();
+  await expect(target.locator("body")).toHaveAttribute("data-cycle", "playing");
+  await expect(target.locator(".cycle-overlay")).toBeHidden();
+}
+async function restart(target: Page) {
+  if (target === page) await target.locator("#restart").click();
+  else await target.locator("#restart").tap();
+  await expect(target.locator("body")).toHaveAttribute("data-cycle", "ready");
+  await expect(target.locator(".cycle-start")).toBeVisible();
+}
 await page.addInitScript(() => {
   Math.random = () => 0;
 });
@@ -591,9 +666,6 @@ try {
   await expect(page.locator(".cycle-result output")).toContainText(
     "飛ばした回数：",
   );
-  const artifactRoot = process.env.ARTIFACT_DIR ?? tmpdir();
-  await mkdir(artifactRoot, { recursive: true });
-  const artifactDirectory = await mkdtemp(join(artifactRoot, "clawd-browser-"));
   await page.screenshot({
     path: join(artifactDirectory, "clawd-result-desktop.png"),
   });
@@ -846,8 +918,8 @@ try {
       return state / 2 ** 32;
     };
   });
-  await page.locator("#restart").click();
-  await page.locator(".cycle-start").click();
+  await restart(page);
+  await start(page);
   await page.clock.runFor(50);
   const motions = await page
     .locator(".find-resident img")
@@ -872,13 +944,13 @@ try {
     hasTouch: true,
     isMobile: true,
   });
+  await observe(touch);
   const mobile = await touch.newPage();
-  mobile.on("pageerror", (error) => errors.push(String(error)));
   await mobile.goto(`${base}/games/launch${process.env.PAGE_SUFFIX ?? ""}`, {
     waitUntil: "networkidle",
   });
   await mobile.clock.install();
-  await mobile.locator(".cycle-start").tap();
+  await start(mobile);
   await expectImage(".launch-clawd img", "clawd", mobile);
   const rect = (await mobile.locator(".launch-clawd").boundingBox())!,
     field = (await mobile.locator(".launch-field").boundingBox())!;
@@ -894,9 +966,20 @@ try {
     type: "touchMove",
     touchPoints: [{ x: x - field.width * 0.1, y: y + field.height * 0.13 }],
   });
-  const dragged = (await mobile.locator(".launch-clawd").boundingBox())!;
-  assert(Math.abs(dragged.x - rect.x + field.width * 0.1) < 0.1);
-  assert(Math.abs(dragged.y - rect.y - field.height * 0.13) < 0.1);
+  await expect
+    .poll(
+      async () => {
+        const dragged = await mobile.locator(".launch-clawd").boundingBox();
+        return dragged
+          ? Math.max(
+              Math.abs(dragged.x - rect.x + field.width * 0.1),
+              Math.abs(dragged.y - rect.y - field.height * 0.13),
+            )
+          : Infinity;
+      },
+      { message: "Touch drag must follow the pointer within 0.1px" },
+    )
+    .toBeLessThan(0.1);
 
   await cdp.send("Input.dispatchTouchEvent", {
     type: "touchEnd",
@@ -907,7 +990,7 @@ try {
     waitUntil: "networkidle",
   });
   await mobile.clock.install();
-  await mobile.locator(".cycle-start").tap();
+  await start(mobile);
   const petBox = (await mobile.locator(".pet-friend").boundingBox())!;
   const tx = petBox.x + petBox.width / 2,
     ty = petBox.y + petBox.height * 0.45;
@@ -942,8 +1025,8 @@ try {
     );
   }
   await finger("touchEnd", tx);
-  await mobile.locator("#restart").tap();
-  await mobile.locator(".cycle-start").tap();
+  await restart(mobile);
+  await start(mobile);
   await finger("touchStart", tx);
   await mobile.clock.runFor(500);
   await expect(mobile.locator(".pet-friend")).toHaveAttribute(
@@ -958,6 +1041,36 @@ try {
   await cdp.detach();
   await touch.close();
   assert.deepEqual(errors, []);
+} catch (error) {
+  console.error(`Browser failure artifacts: ${artifactDirectory}`);
+  for (const [index, context] of contexts.entries()) {
+    for (const [pageIndex, target] of context.pages().entries()) {
+      const prefix = join(artifactDirectory, `failure-${index}-${pageIndex}`);
+      await Promise.allSettled([
+        target.screenshot({
+          path: `${prefix}.png`,
+          timeout: 5000,
+          animations: "disabled",
+        }),
+        target.content().then((html) => Bun.write(`${prefix}.html`, html)),
+        target
+          .evaluate(() => ({
+            url: location.href,
+            phase: document.body.dataset.cycle,
+            active: document.activeElement?.outerHTML,
+            events: window.inputEvents,
+          }))
+          .then(async (state) => {
+            console.error(JSON.stringify(state));
+            await Bun.write(`${prefix}.json`, JSON.stringify(state, null, 2));
+          }),
+      ]);
+    }
+    await context.tracing
+      .stop({ path: join(artifactDirectory, `trace-${index}.zip`) })
+      .catch(console.error);
+  }
+  throw error;
 } finally {
   await browser.close();
 }
