@@ -1,29 +1,22 @@
-import { runScenario } from "./browser/harness";
-import { catalog, icons } from "./browser/catalog";
+import { test } from "./harness";
+import { catalog, icons } from "./catalog";
 import {
   pet,
   petStroke,
   petKeyboard,
   petStrokeTouch,
   petCancelTouch,
-} from "./browser/pet";
-import { find, findReset } from "./browser/find";
-import { hide } from "./browser/hide";
-import { dance, danceInput } from "./browser/dance";
-import { memory, memoryReset } from "./browser/memory";
-import { move } from "./browser/move";
-import {
-  launch,
-  launchCourse,
-  launchReset,
-  launchTouch,
-} from "./browser/launch";
-import { stack, stackShapes } from "./browser/stack";
-import { viewports } from "./browser/viewports";
-import { motion } from "./browser/motion";
+} from "./pet";
+import { find, findReset } from "./find";
+import { hide } from "./hide";
+import { dance, danceInput } from "./dance";
+import { memory, memoryReset } from "./memory";
+import { move, moveDrag } from "./move";
+import { launch, launchCourse, launchReset, launchTouch } from "./launch";
+import { stack, stackShapes, stackDrag } from "./stack";
+import { viewports } from "./viewports";
+import { motion } from "./motion";
 
-let passed = 0,
-  failed = 0;
 for (const [name, scenario] of [
   ["一覧はJavaScriptなしでゲームへ遷移できる", catalog],
   ["操作アイコンの画像を読み込める", icons],
@@ -35,12 +28,14 @@ for (const [name, scenario] of [
   ["ダンスはお手本・再試行・入力を経て全段階を完了できる", dance],
   ["神経衰弱はカードをめくって全段階を完了し、再開できる", memory],
   ["お引っ越しはキー入力で全部屋を完成して再開できる", move],
+  ["お引っ越しはマウスで配置し、回転ゾーンへ運ぶと回転する", moveDrag],
   ["発射はつかんだ位置と引っ張った量を保ち、離すと飛行する", launch],
   [
     "発射は全クッションに着地して完了し、再開するとコースを変える",
     launchCourse,
   ],
   ["積み上げは落下後も継続でき、リセットすると数を初期化する", stack],
+  ["積み上げはマウスで横へ運び、離すと落下する", stackDrag],
   ["積み上げは全10種類の形を継続して落とせる", stackShapes],
   ["ダンスは入力方式を切り替えても操作とフォーカス表示を保つ", danceInput],
   ["広場はリセット後に前回の正解を引き継がない", findReset],
@@ -52,13 +47,7 @@ for (const [name, scenario] of [
   ["タッチでなでると反応し、リセット後に再開できる", petStrokeTouch],
   ["タッチで長押しするとつまみ、キャンセルすると元に戻る", petCancelTouch],
 ] as const) {
-  try {
-    await runScenario(name, scenario);
-    passed++;
-  } catch (error) {
-    console.error(error);
-    failed++;
-  }
+  test(name, async ({ suite }) => {
+    await scenario(suite);
+  });
 }
-console.log(`[browser] SUMMARY ${passed} pass, ${failed} fail`);
-if (failed) process.exitCode = 1;

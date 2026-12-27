@@ -1,12 +1,16 @@
 import { expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { projectPath } from "../../scripts/lib/paths";
 import { characters } from "../../src/shared/characters";
 import type { BrowserScenario } from "./harness";
 
 export const find: BrowserScenario = async (suite) => {
-  const { open, activate, completed } = suite;
+  const { open, activate, completed, restart, start } = suite;
   const page = await open("find");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await restart(page);
+  await start(page);
   const initialFacing = await page
     .locator(".find-resident .find-facing")
     .evaluateAll((es) => es.map((e) => e.getAttribute("data-mirrored")));
@@ -26,9 +30,7 @@ export const find: BrowserScenario = async (suite) => {
     characters.map(async (character) => ({
       character,
       bytes: Buffer.from(
-        await Bun.file(
-          projectPath(`src/assets/clawd/${character.image}.png`),
-        ).arrayBuffer(),
+        await readFile(projectPath(`src/assets/clawd/${character.image}.png`)),
       ),
     })),
   );
@@ -43,10 +45,12 @@ export const find: BrowserScenario = async (suite) => {
       return match.character;
     }),
   );
+  await expect(page.locator(".find-resident:visible")).toHaveCount(12);
   assert(
     cast.some((character) => !character.walk),
     "Resting-character check must exercise at least one resident",
   );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.runFor(5000);
   for (const [i, item] of heldPositions.entries()) {
     if (!cast[i].walk) {
@@ -67,28 +71,72 @@ export const find: BrowserScenario = async (suite) => {
       .evaluateAll((es) => es.map((e) => e.getAttribute("data-mirrored"))),
     initialFacing,
   );
+  assert(
+    await page
+      .locator(".find-resident")
+      .evaluateAll(
+        (elements, before) =>
+          elements.some(
+            (element, i) =>
+              (element as HTMLElement).style.left !== before[i].left ||
+              (element as HTMLElement).style.top !== before[i].top,
+          ),
+        heldPositions,
+      ),
+    "Walking residents must actually move",
+  );
+  // With reduced motion the displayed resident and clue use their base artwork.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.runFor(20);
   const targets = new Set<string>();
   for (let i = 0; i < 10; i++) {
     suite.step(`find: round ${i + 1}/10`);
-    targets.add((await page.locator(".find-clue img").getAttribute("src"))!);
+    const clue = (await page.locator(".find-clue img").getAttribute("src"))!;
+    targets.add(clue);
+    const residents = await page
+      .locator(".find-resident img")
+      .evaluateAll((elements) =>
+        elements.map((element) => element.getAttribute("src")),
+      );
+    const target = residents.indexOf(clue);
+    assert(target >= 0, "Displayed clue must have a matching resident");
+    assert.equal(residents.filter((source) => source === clue).length, 1);
     assert.equal(
       await page
         .locator(".find-clue .find-facing")
         .getAttribute("data-mirrored"),
       await page
-        .locator('[data-index="0"] .find-facing')
+        .locator(`.find-resident[data-index="${target}"] .find-facing`)
         .getAttribute("data-mirrored"),
     );
-    await activate(page, '[data-index="0"]');
+    if (i === 0) {
+      const wrong = residents.findIndex((source) => source !== clue);
+      await activate(page, `.find-resident[data-index="${wrong}"]`);
+      await expect(page.locator("#status")).toHaveText("1 / 10 · × 1");
+      await activate(page, `.find-resident[data-index="${wrong}"]`);
+      await expect(page.locator("#status")).toHaveText("1 / 10 · × 1");
+    }
+    await activate(page, `.find-resident[data-index="${target}"]`);
     await page.clock.runFor(950);
   }
   assert.equal(targets.size, 10);
+  await expect(page.locator(".cycle-result output")).toHaveText(
+    "10体見つけた · 間違い：1回",
+  );
   await completed(page, "find");
 };
 
 export const findReset: BrowserScenario = async ({ open, activate, start }) => {
   const page = await open("find");
-  await activate(page, '[data-index="0"]');
+  const clue = await page.locator(".find-clue img").getAttribute("src");
+  const residents = await page
+    .locator(".find-resident img")
+    .evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute("src")),
+    );
+  const target = residents.indexOf(clue);
+  assert(target >= 0);
+  await activate(page, `[data-index="${target}"]`);
   await activate(page, "#restart");
   await start(page);
   await page.clock.runFor(1000);

@@ -68,5 +68,9 @@ GitHub Pagesの公開元を **GitHub Actions** にすると、`main`へのpush�
 `main`での手動実行も可能。PRでは検証・ビルドのみを実行する。
 ワークフローはGitHubから公開URLを受け取るため、`SITE_URL`の個別設定は不要。
 失敗時の記録はActionsの`test-failures`から取得できる。
-輪郭生成では失敗した生成ソース、ブラウザでは操作履歴・画面・HTML・トレースを保存する。
-ローカルで保存先を指定する場合は`ARTIFACT_DIR`を使う。
+ブラウザ・輪郭・カバーの検証はPlaywright Testで実行し、失敗のレポート・画面・トレースを残す。
+輪郭の失敗には入力画像、保存済み／再生成の輪郭、問題座標・透明度・描画条件も添付する。
+`mask`は判定に使った画像の合成、`overlay`は輪郭を青、覆い漏れを赤、余分な領域を紫で示す。
+ローカルのレポートは`test-results/<development|built|artwork>/report/index.html`。
+`bunx --bun --no-install playwright show-report test-results/development/report`で開く。
+保存先の変更には`ARTIFACT_DIR`を使う。Actionsではコミット・実行ID・再実行番号も記録する。

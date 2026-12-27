@@ -1,3 +1,4 @@
+import { expectFits } from "./layout";
 import { expect, type Page } from "@playwright/test";
 import assert from "node:assert/strict";
 import type { BrowserScenario } from "./harness";
@@ -13,7 +14,7 @@ export const viewports = [
     [
       `${width}×${height}では開始・リセット・結果が画面内に収まり、ダンスの表示位置と積み上げの操作を保つ`,
       async (suite) => {
-        const { open, activate, nextStackShape, setViewport } = suite;
+        const { open, activate, start, nextStackShape, setViewport } = suite;
         let page!: Page;
         setViewport({ width, height });
         for (const slug of [
@@ -26,7 +27,20 @@ export const viewports = [
           "move",
           "dance",
         ] as const) {
-          page = await open(slug);
+          page = await suite.gamePage(slug);
+          await expectFits(
+            page,
+            ".game-header, .game-header a, .game-header button, .cycle-start",
+          );
+          await start(page);
+          if (slug === "find")
+            await expect(page.locator(".find-resident:visible")).toHaveCount(
+              12,
+            );
+          await expectFits(
+            page,
+            "#status, #board, #controls button, .rotation-zone, #board button, .copy-dancer, .find-clue, .launch-cushion, .stack-next-wrap",
+          );
           assert(
             await page.evaluate(
               () =>
@@ -85,6 +99,10 @@ export const viewports = [
           );
         });
         assert(fits, `result overflows ${width}x${height}`);
+        await expectFits(
+          page,
+          ".cycle-result, .cycle-result h2, .cycle-result output, .cycle-actions a, .cycle-actions button",
+        );
         page = await open("dance");
         const danceGeometry = () =>
           page

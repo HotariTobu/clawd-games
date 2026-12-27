@@ -42,3 +42,29 @@ export const stackShapes: BrowserScenario = async ({
   }
   assert.equal(seen.size, 10);
 };
+
+export const stackDrag: BrowserScenario = async ({ open, nextStackShape }) => {
+  const page = await open("stack");
+  const held = page.locator(".stack-held");
+  const before = (await held.boundingBox())!;
+  const field = (await page.locator("#board").boundingBox())!;
+  await page.mouse.move(
+    before.x + before.width / 2,
+    before.y + before.height / 2,
+  );
+  await page.mouse.down();
+  await expect(held).toHaveClass(/held/);
+  await page.mouse.move(
+    field.x + field.width * 0.15,
+    before.y + before.height / 2,
+    { steps: 5 },
+  );
+  await page.clock.runFor(500);
+  const moved = (await held.boundingBox())!;
+  expect(moved.x).toBeLessThan(before.x - field.width * 0.1);
+  await page.mouse.up();
+  await expect(held).toBeHidden();
+  await nextStackShape(page);
+  await expect(page.locator("#status")).toContainText("落ちた：1体");
+  await expect(held).toBeVisible();
+};

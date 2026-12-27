@@ -1,0 +1,44 @@
+import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { projectPath } from "../scripts/lib/paths";
+
+test("カバーはゲーム数が変わっても画像が画面内に収まる", async ({ page }) => {
+  const { coverHTML } = await import("../scripts/lib/cover");
+  await page.setViewportSize({ width: 1200, height: 630 });
+  const png = Buffer.from(
+    await readFile(projectPath("src/assets/clawd/clawd.png")),
+  ).toString("base64");
+  for (const count of [0, 1, 2, 8, 9, 16, 32]) {
+    await page.setContent(
+      coverHTML(Array(count).fill(`data:image/png;base64,${png}`)),
+    );
+    await page
+      .locator("img")
+      .evaluateAll((images) =>
+        Promise.all(
+          images.map((image) => (image as HTMLImageElement).decode()),
+        ),
+      );
+    expect(await page.locator(".tile").count()).toBe(count);
+    const tiles = await page.locator(".tile").evaluateAll((elements) =>
+      elements.map((tile) => {
+        const rect = tile.getBoundingClientRect();
+        const image = tile.querySelector("img")!.getBoundingClientRect();
+        return { tile: rect.toJSON(), image: image.toJSON() };
+      }),
+    );
+    for (const [index, { tile, image }] of tiles.entries()) {
+      const label = `${count} tiles: tile ${index}`;
+      expect(tile.left, label).toBeGreaterThanOrEqual(0);
+      expect(tile.top, label).toBeGreaterThanOrEqual(0);
+      expect(tile.right, label).toBeLessThanOrEqual(1200);
+      expect(tile.bottom, label).toBeLessThanOrEqual(630);
+      expect(image.width, label).toBeGreaterThan(0);
+      expect(image.height, label).toBeGreaterThan(0);
+      expect(image.left, label).toBeGreaterThanOrEqual(tile.left);
+      expect(image.top, label).toBeGreaterThanOrEqual(tile.top);
+      expect(image.right, label).toBeLessThanOrEqual(tile.right);
+      expect(image.bottom, label).toBeLessThanOrEqual(tile.bottom);
+    }
+  }
+});

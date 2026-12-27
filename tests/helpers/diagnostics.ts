@@ -1,21 +1,15 @@
 import { version as playwright } from "@playwright/test/package.json";
-import { mkdir, mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
 export function environment() {
   return {
     platform: process.platform,
     arch: process.arch,
-    bun: Bun.version,
+    runtime: process.versions.bun
+      ? `bun ${process.versions.bun}`
+      : `node ${process.version}`,
     playwright,
+    revision: process.env.GITHUB_SHA,
+    run: process.env.GITHUB_RUN_ID,
+    attempt: process.env.GITHUB_RUN_ATTEMPT,
   };
-}
-
-export async function artifactDirectory(
-  prefix: string,
-  root = process.env.ARTIFACT_DIR ?? tmpdir(),
-) {
-  await mkdir(root, { recursive: true });
-  return mkdtemp(join(root, prefix));
 }

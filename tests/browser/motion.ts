@@ -19,12 +19,27 @@ export const motion: BrowserScenario = async (suite) => {
     );
   assert(motions.length > 0 && motions.every((name) => name !== "none"));
   await page.emulateMedia({ reducedMotion: "reduce" });
-  assert(
-    await page
-      .locator(".find-resident img")
-      .evaluateAll((es) =>
-        es.every((e) => getComputedStyle(e).animationName === "none"),
-      ),
+  await page.clock.runFor(50);
+  const snapshot = () =>
+    page.locator(".find-resident:visible").evaluateAll((elements) =>
+      elements.map((element) => {
+        const image = element.querySelector("img")!;
+        return {
+          left: (element as HTMLElement).style.left,
+          top: (element as HTMLElement).style.top,
+          src: image.getAttribute("src"),
+          animation: getComputedStyle(image).animationName,
+        };
+      }),
+    );
+  const reduced = await snapshot();
+  assert.equal(reduced.length, 12);
+  assert(reduced.every((resident) => resident.animation === "none"));
+  await page.clock.runFor(5000);
+  assert.deepEqual(
+    await snapshot(),
+    reduced,
+    "Reduced motion must stop walking and frame animation as well as CSS motion",
   );
   await page.emulateMedia({ reducedMotion: "no-preference" });
 };

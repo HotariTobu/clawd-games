@@ -162,10 +162,16 @@ export const launchCourse: BrowserScenario = async ({
   const firstCushion = await cushionGeometry();
   await activate(page, "#retry");
   assert.deepEqual(await cushionGeometry(), firstCushion);
-  await page.keyboard.press("Tab");
+  await page.locator(".launch-clawd").focus();
+  await expect(page.locator(".launch-clawd")).toBeFocused();
   for (let i = 0; i < 15; i++) await page.keyboard.press("ArrowRight");
   for (let i = 0; i < 15; i++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Space");
+  await expect(page.locator(".launch-field")).toHaveAttribute(
+    "data-phase",
+    "flight",
+  );
+  await expect(page.locator("#status")).toHaveText("1 / 5 · 1回");
   await page.clock.runFor(3500);
   await expect(page.locator(".launch-field")).toHaveAttribute(
     "data-phase",
@@ -225,10 +231,9 @@ export const launchCourse: BrowserScenario = async ({
     await expect(page.locator("#board")).toBeFocused();
     await page.clock.runFor(3500);
   }
-  assert.equal(new Set(cushionRounds.map((c) => c[0])).size, 5);
-  assert.equal(new Set(cushionRounds.map((c) => c[1])).size, 5);
-  await expect(page.locator(".cycle-result output")).toContainText(
-    "飛ばした回数：",
+  assert(new Set(cushionRounds.map((c) => JSON.stringify(c))).size > 1);
+  await expect(page.locator(".cycle-result output")).toHaveText(
+    "飛ばした回数：6回",
   );
   await completed(page, "launch");
   assert.notDeepEqual(

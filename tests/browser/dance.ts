@@ -67,6 +67,9 @@ export const dance: BrowserScenario = async (suite) => {
     assert.equal(await page.locator(".copy-dot.done").count(), sequence.length);
     await page.clock.runFor(800);
   }
+  await expect(page.locator(".cycle-result output")).toHaveText(
+    "6つのダンス成功",
+  );
   await completed(page, "dance");
 };
 

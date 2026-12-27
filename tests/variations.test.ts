@@ -6,9 +6,13 @@ test("候補を一巡するまで全画像を選び、一巡の境界でも同�
   for (const random of [() => 0, () => 0.9, seededRandom(42)]) {
     const candidates = ["a", "b", "c"];
     const draw = variationBag(candidates, random);
-    const first = Array.from({ length: candidates.length }, draw);
-    expect([...first].sort()).toEqual(candidates);
-    expect(draw()).not.toBe(first.at(-1)!);
+    let previous: string | undefined;
+    for (let cycle = 0; cycle < 4; cycle++) {
+      const batch = Array.from({ length: candidates.length }, draw);
+      expect([...batch].sort()).toEqual(candidates);
+      expect(batch[0]).not.toBe(previous);
+      previous = batch.at(-1);
+    }
   }
 });
 

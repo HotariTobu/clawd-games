@@ -25,7 +25,7 @@ export const catalog: BrowserScenario = async (suite) => {
   assert(staticPage.url().endsWith(`/games/find${pageSuffix}`));
 };
 
-export const icons: BrowserScenario = async ({ open }) => {
+export const icons: BrowserScenario = async ({ open, activate, base }) => {
   const page = await open("dance");
   assert(
     await page.locator(".ui-icon:visible").evaluateAll(async (es) => {
@@ -39,4 +39,7 @@ export const icons: BrowserScenario = async ({ open }) => {
       );
     }),
   );
+  await activate(page, ".game-header a");
+  await expect(page).toHaveURL(`${base}/`);
+  await expect(page.locator(".game-card")).toHaveCount(games.length);
 };

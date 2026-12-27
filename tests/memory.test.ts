@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Memory } from "../src/games/memory/model";
-import { MemorySession, pairCounts } from "../src/games/memory/session";
+import { MemorySession } from "../src/games/memory/session";
 
 test("同じカードの再選択と3枚目の選択を拒否する", () => {
   const memory = new Memory(["cat", "rabbit", "cat", "rabbit"]);
@@ -22,9 +22,15 @@ test("同じカードの再選択と3枚目の選択を拒否する", () => {
 test("神経衰弱は3・4・6組の順に進み、全段階の手数を合計する", () => {
   const session = new MemorySession(() => 0);
   expect(session.next()).toBe(false);
-  for (const [round, count] of pairCounts.entries()) {
+  for (const [round, count] of [3, 4, 6].entries()) {
     expect(session.round).toBe(round);
     expect(session.game.cards.length).toBe(count * 2);
+    // Include a miss so the accumulated result cannot pass by counting pairs.
+    session.game.flip(0);
+    session.game.flip(
+      session.game.cards.findIndex((name) => name !== session.game.cards[0]),
+    );
+    session.game.close();
     for (const name of new Set(session.game.cards)) {
       const pair = session.game.cards.flatMap((card, i) =>
         card === name ? [i] : [],
@@ -36,5 +42,7 @@ test("神経衰弱は3・4・6組の順に進み、全段階の手数を合計�
     expect(session.complete).toBe(round === 2);
     expect(session.next()).toBe(round < 2);
   }
-  expect(session.totalTurns).toBe(13);
+  expect(session.totalTurns).toBe(16);
+  expect(session.next()).toBe(false);
+  expect(session.totalTurns).toBe(16);
 });

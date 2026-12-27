@@ -71,8 +71,7 @@ test("透明な余白が重なっても通れ、絵柄の輪郭同士は止ま�
   expect(collides({ ...asymmetric, mirrored: true }, right)).toBe(true);
 });
 
-test("輪郭を使う広場は反転・全ポーズを含めて歩行中も衝突しない", async () => {
-  const { collides } = await import("../src/games/find/collision");
+test("輪郭を使う広場は反転しても画面内を歩き、輪郭同士が衝突しない", async () => {
   const { silhouettes } = await import("../src/games/find/silhouettes");
   const shapes = Array.from({ length: 24 }, (_, i) => ({
     silhouette: Object.values(silhouettes)[i % Object.keys(silhouettes).length],
@@ -87,12 +86,31 @@ test("輪郭を使う広場は反転・全ポーズを含めて歩行中も衝�
     expect(world.residents.length).toBe(24);
     for (let frame = 0; frame < 500; frame++) {
       world.step(30, new Set());
-      if (frame % 20 === 0)
-        world.residents.forEach((a, i) => {
-          world.residents
-            .slice(i + 1)
-            .forEach((b) => expect(collides(a, b, 0)).toBe(false));
-        });
+      if (frame % 20 !== 0) continue;
+      const boxes = world.residents.map((resident) =>
+        resident.silhouette!.map(([l, t, r, b]) => [
+          resident.x + ((resident.mirrored ? 1 - r : l) - 0.5) * resident.size,
+          resident.y + (t - 0.5) * resident.size,
+          resident.x + ((resident.mirrored ? 1 - l : r) - 0.5) * resident.size,
+          resident.y + (b - 0.5) * resident.size,
+        ]),
+      );
+      for (const [i, resident] of world.residents.entries()) {
+        expect(resident.x - resident.size / 2).toBeGreaterThanOrEqual(0);
+        expect(resident.y - resident.size / 2).toBeGreaterThanOrEqual(0);
+        expect(resident.x + resident.size / 2).toBeLessThanOrEqual(width);
+        expect(resident.y + resident.size / 2).toBeLessThanOrEqual(height);
+        // Compare world-space rectangles independently of collides(), which
+        // is also the movement algorithm's own acceptance predicate.
+        for (const other of boxes.slice(i + 1))
+          expect(
+            boxes[i].some(([l, t, r, b]) =>
+              other.some(
+                ([ll, tt, rr, bb]) => l < rr && r > ll && t < bb && b > tt,
+              ),
+            ),
+          ).toBe(false);
+      }
     }
   }
 });

@@ -5,6 +5,7 @@ import type { BrowserScenario } from "./harness";
 export const memory: BrowserScenario = async (suite) => {
   const { open, activate, completed } = suite;
   const page = await open("memory");
+  let totalTurns = 0;
   for (const [round, count] of [3, 4, 6].entries()) {
     suite.step(`memory: round ${round + 1}/3; pairs=${count}`);
     await expect(page.locator("#board")).toHaveAttribute(
@@ -45,9 +46,13 @@ export const memory: BrowserScenario = async (suite) => {
           (await page.locator(`[data-index="${i}"] img`).getAttribute("src"))!,
         );
       }
+      totalTurns++;
       await page.clock.runFor(1000);
     }
   }
+  await expect(page.locator(".cycle-result output")).toHaveText(
+    `3ラウンド完了 · 挑戦回数：${totalTurns}回`,
+  );
   await completed(page, "memory");
   await expect(page.locator("#board")).toHaveAttribute("data-round", "1");
 };

@@ -33,7 +33,14 @@ test("ビルドはソースを変えず、古い成果物を除いてページ�
         before[i],
       );
       const html = await Bun.file(join(directory, "dist", pages[i])).text();
-      expect(html).toContain('rel="canonical"');
+      const publicPath = pages[i].replace(/index\.html$/, "");
+      expect(html).toContain(
+        `rel="canonical" href="https://build.example/clawd-games/${publicPath}"`,
+      );
+      expect(html).toMatch(/<meta name="description" content="[^"]+"/);
+      expect(html).toContain(
+        'property="og:image" content="https://build.example/clawd-games/assets/social/cover.png"',
+      );
       expect(html).not.toContain("stale title");
     }
     const builtHome = await Bun.file(
