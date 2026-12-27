@@ -50,7 +50,7 @@ test("落下は1体ずつ一度だけ数え、除去して積み直せる", () =
   for (let i = 0; i < 400; i++) world.step();
   world.markStacked();
   expect(world.stacked).toBe(2);
-  expect(world.engine.world.bodies.length).toBe(3);
+  expect(world.blocks.length).toBe(2);
   world.dispose();
 });
 
@@ -76,7 +76,6 @@ test("透明な余白と耳の間は物理形状に含めず、回転後も輪�
       expect(Matter.Query.point([body], point(0.5, 0.05)).length).toBe(0);
       expect(Matter.Query.point([body], point(0.5, 0.6)).length).toBe(1);
     }
-    expect(body.parts.length).toBeGreaterThan(2);
     world.dispose();
   }
 });

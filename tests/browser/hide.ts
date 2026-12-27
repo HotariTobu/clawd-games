@@ -7,6 +7,7 @@ export const hide: BrowserScenario = async (suite) => {
   const page = await open("hide");
   const friends = new Set<string>();
   for (let i = 0; i < 6; i++) {
+    suite.step(`hide: round ${i + 1}/6`);
     friends.add(
       (await page.locator(".hidden-friend").first().getAttribute("src"))!,
     );

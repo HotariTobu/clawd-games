@@ -67,4 +67,6 @@ canonical・共有用の絶対URL・サイトマップがビルド時に生成�
 GitHub Pagesの公開元を **GitHub Actions** にすると、`main`へのpushで検証・ビルド・公開する。
 `main`での手動実行も可能。PRでは検証・ビルドのみを実行する。
 ワークフローはGitHubから公開URLを受け取るため、`SITE_URL`の個別設定は不要。
-ブラウザテスト失敗時の記録はActionsの`browser-failures`から取得できる。
+失敗時の記録はActionsの`test-failures`から取得できる。
+輪郭生成では失敗した生成ソース、ブラウザでは操作履歴・画面・HTML・トレースを保存する。
+ローカルで保存先を指定する場合は`ARTIFACT_DIR`を使う。

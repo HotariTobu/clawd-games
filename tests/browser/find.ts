@@ -69,6 +69,7 @@ export const find: BrowserScenario = async (suite) => {
   );
   const targets = new Set<string>();
   for (let i = 0; i < 10; i++) {
+    suite.step(`find: round ${i + 1}/10`);
     targets.add((await page.locator(".find-clue img").getAttribute("src"))!);
     assert.equal(
       await page

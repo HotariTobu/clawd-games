@@ -5,11 +5,23 @@ test("かくれんぼは箱の入れ替え後も正解を保ち、間違える�
   const game = new Hide(() => 0.3);
   game.begin();
   const target = game.target;
-  for (let i = 0; i < 10; i++) game.swap();
+  expect(game.guess(target)).toBe(false);
+  expect(game.phase).toBe("peek");
+  for (let i = 0; i < 10; i++) {
+    const before = [...game.order];
+    const [a, b] = game.swap();
+    expect(a).not.toBe(b);
+    expect(game.order[a]).toBe(before[b]);
+    expect(game.order[b]).toBe(before[a]);
+    expect(
+      game.order.filter((value, index) => value !== before[index]).length,
+    ).toBe(2);
+  }
   expect([...game.order].sort((a, b) => a - b)).toEqual([0, 1, 2]);
   expect(game.target).toBe(target);
   game.phase = "guess";
   expect(game.guess((target + 1) % 3)).toBe(false);
+  expect(game.mistakes).toBe(1);
   game.next();
   expect(game.round).toBe(1);
   for (let i = 1; i <= 6; i++) {

@@ -1,18 +1,12 @@
+import { seededRandom } from "../helpers/random";
 import { expect } from "@playwright/test";
 import assert from "node:assert/strict";
-import { join } from "node:path";
 import type { BrowserScenario } from "./harness";
 
 export const launch: BrowserScenario = async (suite) => {
   const { open, activate, start } = suite;
   const page = await open("launch");
-  await page.evaluate(() => {
-    let state = 9876;
-    Math.random = () => {
-      state = (state * 1664525 + 1013904223) >>> 0;
-      return state / 2 ** 32;
-    };
-  });
+  await page.evaluate(`Math.random = (${seededRandom.toString()})(9876)`);
   await activate(page, "#restart");
   const preparedCushion = await page
     .locator(".launch-cushion")
@@ -140,22 +134,16 @@ export const launch: BrowserScenario = async (suite) => {
 };
 
 export const launchCourse: BrowserScenario = async ({
+  step,
   open,
   restart,
   start,
   activate,
   expectImage,
   completed,
-  artifactDirectory,
 }) => {
   const page = await open("launch");
-  await page.evaluate(() => {
-    let state = 9876;
-    Math.random = () => {
-      state = (state * 1664525 + 1013904223) >>> 0;
-      return state / 2 ** 32;
-    };
-  });
+  await page.evaluate(`Math.random = (${seededRandom.toString()})(9876)`);
   await restart(page);
   await start(page);
   const defaultGuide = await page
@@ -190,6 +178,7 @@ export const launchCourse: BrowserScenario = async ({
   );
   const cushionRounds: number[][] = [];
   for (let round = 0; round < 5; round++) {
+    step(`launch: cushion ${round + 1}/5`);
     cushionRounds.push(await cushionGeometry());
     const [cx, cy, cw] = await cushionGeometry();
     await expectImage(page, ".launch-clawd img", "clawd");
@@ -241,9 +230,6 @@ export const launchCourse: BrowserScenario = async ({
   await expect(page.locator(".cycle-result output")).toContainText(
     "飛ばした回数：",
   );
-  await page.screenshot({
-    path: join(artifactDirectory, "clawd-result-desktop.png"),
-  });
   await completed(page, "launch");
   assert.notDeepEqual(
     await cushionGeometry(),

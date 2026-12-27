@@ -1,7 +1,11 @@
-import { expect } from "bun:test";
+import { environment } from "./diagnostics";
 import { projectPath } from "../../scripts/lib/paths";
 
 export async function runBrowser(baseURL: string, pageSuffix = "") {
+  console.log(
+    `[browser] START base=${baseURL} suffix=${JSON.stringify(pageSuffix)} environment=${JSON.stringify(environment())}`,
+  );
+  const started = performance.now();
   const child = Bun.spawn(
     [process.execPath, projectPath("tests/play-browser.ts")],
     {
@@ -14,10 +18,17 @@ export async function runBrowser(baseURL: string, pageSuffix = "") {
       },
       stdout: "inherit",
       stderr: "inherit",
+      timeout: 160_000,
     },
   );
   try {
-    expect(await child.exited).toBe(0);
+    const code = await child.exited;
+    const elapsed = Math.round(performance.now() - started);
+    if (code !== 0)
+      throw new Error(
+        `[browser] FAIL base=${baseURL} exit=${code} signal=${child.signalCode} elapsed=${elapsed}ms`,
+      );
+    console.log(`[browser] PASS base=${baseURL} (${elapsed}ms)`);
   } finally {
     child.kill();
     await child.exited;

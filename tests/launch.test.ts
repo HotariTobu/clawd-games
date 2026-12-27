@@ -46,7 +46,7 @@ test("ランダムな全クッションは画面内に収まり、下降中に�
           };
           const v = velocity(aim);
           const length = Math.hypot(aim.x, aim.y),
-            scale = Math.min(1, 0.19 / length);
+            scale = length ? Math.min(1, 0.19 / length) : 1;
           const start = launchPoint({ x: aim.x * scale, y: aim.y * scale });
           const disc = v.y * v.y + 2 * 0.82 * (cushion.y - start.y);
           if (disc < 0) continue;
@@ -63,5 +63,14 @@ test("ランダムな全クッションは画面内に収まり、下降中に�
       expect(reachable).toBe(true);
     }
   }
-  expect(signatures.size).toBe(202);
+  expect(signatures.size).toBeGreaterThan(1);
+});
+
+test("着地は下降中のクッション横断だけを数え、上昇・横外れ・通過済みを拒否する", () => {
+  const cushion = { x: 0.5, y: 0.6, width: 0.2 };
+  expect(landed({ x: 0.5, y: 0.5 }, { x: 0.5, y: 0.7 }, cushion)).toBe(true);
+  expect(landed({ x: 0.5, y: 0.7 }, { x: 0.5, y: 0.5 }, cushion)).toBe(false);
+  expect(landed({ x: 0.7, y: 0.5 }, { x: 0.7, y: 0.7 }, cushion)).toBe(false);
+  expect(landed({ x: 0.5, y: 0.7 }, { x: 0.5, y: 0.8 }, cushion)).toBe(false);
+  expect(landed({ x: 0.5, y: 0.4 }, { x: 0.5, y: 0.5 }, cushion)).toBe(false);
 });

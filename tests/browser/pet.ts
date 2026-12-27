@@ -1,12 +1,11 @@
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import type { BrowserScenario } from "./harness";
 
 export const pet: BrowserScenario = async (suite) => {
-  const { open, activate } = suite;
-  let page!: Page;
-  page = await open("pet");
-  let pet = page.locator(".pet-friend");
+  const { open } = suite;
+  const page = await open("pet");
+  const pet = page.locator(".pet-friend");
   const petRect = (await pet.boundingBox())!;
   const px = petRect.x + petRect.width * 0.5,
     py = petRect.y + petRect.height * 0.45;
@@ -22,8 +21,14 @@ export const pet: BrowserScenario = async (suite) => {
       (await pet.getAttribute("data-mood"))!,
     ),
   );
-  page = await open("pet");
-  pet = page.locator(".pet-friend");
+};
+
+export const petStroke: BrowserScenario = async ({ open }) => {
+  const page = await open("pet");
+  const pet = page.locator(".pet-friend");
+  const petRect = (await pet.boundingBox())!;
+  const px = petRect.x + petRect.width * 0.5,
+    py = petRect.y + petRect.height * 0.45;
   await page.mouse.move(px, py);
   await page.mouse.down();
   await page.clock.runFor(120);
@@ -46,8 +51,11 @@ export const pet: BrowserScenario = async (suite) => {
   await expect(pet).toHaveAttribute("data-mood", "relax");
   await page.clock.runFor(1500);
   await expect(pet).toHaveAttribute("data-mood", "idle");
-  page = await open("pet");
-  pet = page.locator(".pet-friend");
+};
+
+export const petKeyboard: BrowserScenario = async ({ open, activate }) => {
+  const page = await open("pet");
+  const pet = page.locator(".pet-friend");
   await page.keyboard.press("Tab");
   await page.keyboard.press("ArrowLeft");
   await expect(pet).toHaveAttribute("data-mood", "notice");

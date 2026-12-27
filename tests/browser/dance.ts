@@ -9,6 +9,7 @@ export const dance: BrowserScenario = async (suite) => {
     0,
   );
   for (let n = 1; n <= 6; n++) {
+    suite.step(`dance: round ${n}/6`);
     const sequence: string[] = [];
     await page.clock.runFor(700);
     for (let i = 0; i < n + 1; i++) {
@@ -72,18 +73,13 @@ export const dance: BrowserScenario = async (suite) => {
 export const danceInput: BrowserScenario = async ({ open }) => {
   const page = await open("dance");
   await page.clock.runFor(2500);
-  for (let i = 0; i < 20; i++) {
-    if (
-      await page
-        .locator("#restart")
-        .evaluate((e) => e === document.activeElement)
-    )
-      break;
-    await page.keyboard.press("Tab");
-  }
+  await page.locator("#restart").focus();
+  await expect(page.locator("#restart")).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#board")).toHaveAttribute("data-phase", "input");
+  await expect(page.locator(".copy-dot.done")).toHaveCount(0);
   await page.locator('[data-direction="left"]').click();
+  await expect(page.locator(".copy-dot.done")).toHaveCount(1);
   assert.equal(
     await page
       .locator('[data-direction="left"]')

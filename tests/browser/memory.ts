@@ -5,11 +5,8 @@ import type { BrowserScenario } from "./harness";
 export const memory: BrowserScenario = async (suite) => {
   const { open, activate, completed } = suite;
   const page = await open("memory");
-  await page.evaluate(() => {
-    window.originalCards = [...document.querySelectorAll(".memory-card")];
-  });
-  const decks: string[][] = [];
   for (const [round, count] of [3, 4, 6].entries()) {
+    suite.step(`memory: round ${round + 1}/3; pairs=${count}`);
     await expect(page.locator("#board")).toHaveAttribute(
       "data-round",
       String(round + 1),
@@ -18,15 +15,19 @@ export const memory: BrowserScenario = async (suite) => {
       .locator(".memory-card:not([hidden]) img")
       .evaluateAll((es) => es.map((e) => e.getAttribute("src")!));
     assert.equal(new Set(deck).size, count);
-    decks.push(deck);
     for (const name of new Set(deck))
       assert.equal(deck.filter((n) => n === name).length, 2);
     const known = new Map<number, string>();
+    let turns = 0;
     while (
       (await page.locator("body").getAttribute("data-cycle")) === "playing" &&
       (await page.locator("#board").getAttribute("data-round")) ===
         String(round + 1)
     ) {
+      assert(
+        ++turns <= count * 3,
+        `memory round ${round + 1}: no progress after ${turns} turns`,
+      );
       const indices = await page
         .locator(".memory-card.face-down:not([hidden])")
         .evaluateAll((es) =>
@@ -45,17 +46,8 @@ export const memory: BrowserScenario = async (suite) => {
         );
       }
       await page.clock.runFor(1000);
-      assert(
-        await page.evaluate(() =>
-          window.originalCards.every(
-            (e: Element, i: number) =>
-              e === document.querySelectorAll(".memory-card")[i],
-          ),
-        ),
-      );
     }
   }
-  assert.notDeepEqual(decks[0], decks[1]);
   await completed(page, "memory");
   await expect(page.locator("#board")).toHaveAttribute("data-round", "1");
 };

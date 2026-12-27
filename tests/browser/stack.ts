@@ -1,11 +1,10 @@
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import type { BrowserScenario } from "./harness";
 
 export const stack: BrowserScenario = async (suite) => {
   const { open, activate, nextStackShape } = suite;
-  let page!: Page;
-  page = await open("stack");
+  const page = await open("stack");
   await page.keyboard.press("Tab");
   for (let i = 0; i < 20; i++) await page.keyboard.press("ArrowLeft");
   await page.clock.runFor(2000);
@@ -22,11 +21,18 @@ export const stack: BrowserScenario = async (suite) => {
   await expect(page.locator("#status")).toHaveText(
     "積んでいる：0体 · 落ちた：0体",
   );
+};
 
-  // Each new shape reaches the browser and settles as a real body.
-  page = await open("stack");
+export const stackShapes: BrowserScenario = async ({
+  step,
+  open,
+  activate,
+  nextStackShape,
+}) => {
+  const page = await open("stack");
   const seen = new Set<string>();
   for (let i = 0; i < 10; i++) {
+    step(`stack: shape ${i + 1}/10`);
     const held = page.locator(".stack-held");
     await expect(held).toBeVisible();
     seen.add((await held.getAttribute("data-image"))!);

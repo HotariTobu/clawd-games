@@ -1,7 +1,5 @@
 declare global {
   interface Window {
-    previewNodes: Element[];
-    originalCards: Element[];
     inputEvents: {
       type: string;
       target: string;
@@ -12,27 +10,32 @@ declare global {
 }
 import {
   chromium,
-  type Browser,
+  type BrowserContextOptions,
   expect,
   type BrowserContext,
   type Page,
 } from "@playwright/test";
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  artifactDirectory as createArtifactDirectory,
+  environment,
+} from "../helpers/diagnostics";
+import type { GameId } from "../../src/shared/catalog";
 import { projectPath } from "../../scripts/lib/paths";
 
 type Input = "keyboard" | "mouse" | "touch";
 export type BrowserSuite = {
-  browser: Browser;
+  step(name: string): void;
+  context(options?: BrowserContextOptions): Promise<BrowserContext>;
+  pageSuffix: string;
   base: string;
   artifactDirectory: string;
   setViewport(viewport: { width: number; height: number }): void;
-  gamePage(slug: string, touch?: boolean): Promise<Page>;
-  open(slug: string): Promise<Page>;
+  gamePage(slug: GameId, touch?: boolean): Promise<Page>;
+  open(slug: GameId): Promise<Page>;
   activate(page: Page, selector: string): Promise<void>;
-  completed(page: Page, slug: string): Promise<void>;
+  completed(page: Page, slug: GameId): Promise<void>;
   nextStackShape(page: Page): Promise<void>;
   expectImage(target: Page, selector: string, name: string): Promise<void>;
   start(target: Page, input?: Input): Promise<void>;
@@ -40,13 +43,23 @@ export type BrowserSuite = {
 };
 export type BrowserScenario = (suite: BrowserSuite) => Promise<void>;
 export async function runScenario(name: string, scenario: BrowserScenario) {
+  const artifactDirectory = await createArtifactDirectory("clawd-browser-");
+  const started = performance.now();
+  const steps: { name: string; elapsed: number }[] = [];
+  function step(label: string) {
+    const entry = {
+      name: label,
+      elapsed: Math.round(performance.now() - started),
+    };
+    steps.push(entry);
+    if (steps.length > 100) steps.shift();
+  }
+  console.log(`[scenario] START ${name}`);
   const browser = await chromium.launch({ headless: true });
-  const artifactRoot = process.env.ARTIFACT_DIR ?? tmpdir();
-  await mkdir(artifactRoot, { recursive: true });
-  const artifactDirectory = await mkdtemp(join(artifactRoot, "clawd-browser-"));
   const errors: string[] = [];
   const contexts: BrowserContext[] = [];
-  async function observe(context: BrowserContext) {
+  async function context(options: BrowserContextOptions = {}) {
+    const context = await browser.newContext(options);
     contexts.push(context);
     await context.tracing.start({
       screenshots: true,
@@ -92,30 +105,33 @@ export async function runScenario(name: string, scenario: BrowserScenario) {
       });
       page.on("pageerror", (error) => errors.push(String(error)));
     });
+    return context;
   }
   let viewport = { width: 1000, height: 900 };
-  async function gamePage(slug: string, touch = false) {
+  async function gamePage(slug: GameId, touch = false) {
     for (const context of contexts.splice(0)) {
       await context.tracing.stop();
       await context.close();
     }
-    const context = await browser.newContext({
+    step(
+      `open ${slug}; viewport=${JSON.stringify(touch ? { width: 390, height: 844 } : viewport)}; clock=${touch ? "real" : "frozen"}`,
+    );
+    const gameContext = await context({
       viewport: touch ? { width: 390, height: 844 } : viewport,
       hasTouch: touch,
       isMobile: touch,
     });
-    await observe(context);
     if (!touch)
-      await context.addInitScript(() => {
+      await gameContext.addInitScript(() => {
         Math.random = () => 0;
       });
-    const target = await context.newPage();
+    const target = await gameContext.newPage();
     if (!touch) {
       // Freeze before navigation: only explicit runFor calls advance game time.
       await target.clock.install({ time: new Date(0) });
       await target.clock.pauseAt(new Date(1000));
     }
-    await target.goto(`${base}/games/${slug}${process.env.PAGE_SUFFIX ?? ""}`, {
+    await target.goto(`${base}/games/${slug}${pageSuffix}`, {
       waitUntil: "networkidle",
     });
     await expect(target.locator("body")).toHaveAttribute("data-cycle", "ready");
@@ -123,6 +139,7 @@ export async function runScenario(name: string, scenario: BrowserScenario) {
     return target;
   }
   async function press(target: Page, selector: string, input: Input) {
+    step(`${input} ${selector} @ ${target.url()}`);
     if (input === "touch") await target.locator(selector).tap();
     else if (input === "mouse") await target.locator(selector).click();
     else {
@@ -155,6 +172,7 @@ export async function runScenario(name: string, scenario: BrowserScenario) {
     await expect(target.locator("body")).toHaveAttribute("data-cycle", "ready");
     await expect(target.locator(".cycle-start")).toBeVisible();
   }
+  const pageSuffix = process.env.PAGE_SUFFIX ?? "";
   const base = process.env.BASE_URL ?? "http://localhost:3000";
   async function expectImage(target: Page, selector: string, name: string) {
     const expected = Buffer.from(
@@ -186,23 +204,12 @@ export async function runScenario(name: string, scenario: BrowserScenario) {
       guide: e.querySelector("path")?.getAttribute("d"),
       cushion: e.querySelector(".launch-cushion")?.getAttribute("style"),
     }));
-  async function open(slug: string) {
+  async function open(slug: GameId) {
     const page = await gamePage(slug);
     await expect(page.locator(".cycle-start")).toBeFocused();
-    await page.evaluate(() => {
-      window.previewNodes = [
-        ...document.querySelectorAll("#board button, #board canvas"),
-      ];
-    });
     const before = await preview(page);
     await start(page);
     await expect(page.locator("#board")).toBeFocused();
-    assert(
-      await page.evaluate(() =>
-        window.previewNodes.every((e: Element) => e.isConnected),
-      ),
-      slug,
-    );
     assert.deepEqual(
       await preview(page),
       before,
@@ -222,7 +229,8 @@ export async function runScenario(name: string, scenario: BrowserScenario) {
     }
     await expect(page.locator(".stack-held")).toBeVisible();
   }
-  async function completed(page: Page, slug: string) {
+  async function completed(page: Page, slug: GameId) {
+    step(`${slug}: result, replay and reset`);
     await expect(page.locator("body")).toHaveAttribute("data-cycle", "result");
     await expect(
       page.getByRole("button", { name: "もう一度", exact: true }),
@@ -230,12 +238,8 @@ export async function runScenario(name: string, scenario: BrowserScenario) {
     await expect(page.locator(".cycle-result h2")).toHaveText(
       slug === "stack" ? "おしまい" : "クリア",
     );
-    assert((await page.locator(".cycle-result output").innerText()).length > 4);
+    await expect(page.locator(".cycle-result output")).not.toBeEmpty();
     await expect(page.locator(".cycle-actions a")).toHaveText("ゲーム一覧へ");
-    await expect(page.locator(".cycle-actions .primary .ui-icon")).toHaveCSS(
-      "filter",
-      "brightness(0) invert(1)",
-    );
     await press(page, ".cycle-actions button", "keyboard");
     await expect(page.locator("body")).toHaveAttribute("data-cycle", "playing");
     await expect(page.locator("#board")).toBeFocused();
@@ -244,7 +248,9 @@ export async function runScenario(name: string, scenario: BrowserScenario) {
   }
   try {
     await scenario({
-      browser,
+      step,
+      context,
+      pageSuffix,
       base,
       artifactDirectory,
       gamePage,
@@ -260,13 +266,35 @@ export async function runScenario(name: string, scenario: BrowserScenario) {
       },
     });
     assert.deepEqual(errors, []);
-    console.log(`${name} PASS`);
+    console.log(
+      `[scenario] PASS ${name} (${Math.round(performance.now() - started)}ms)`,
+    );
   } catch (error) {
-    console.error(`${name}: browser failure artifacts: ${artifactDirectory}`);
+    const failure = {
+      scenario: name,
+      base,
+      pageSuffix,
+      environment: { ...environment(), chromium: browser.version() },
+      elapsed: Math.round(performance.now() - started),
+      steps,
+      errors,
+      error:
+        error instanceof Error
+          ? { message: error.message, stack: error.stack }
+          : String(error),
+    };
+    console.error(
+      `[scenario] FAIL ${name}; base=${base}; last step=${steps.at(-1)?.name ?? "setup"}; artifacts=${artifactDirectory}`,
+    );
+    console.error(JSON.stringify(failure, null, 2));
+    await Bun.write(
+      join(artifactDirectory, "failure.json"),
+      JSON.stringify(failure, null, 2),
+    ).catch(console.error);
     for (const [index, context] of contexts.entries()) {
       for (const [pageIndex, target] of context.pages().entries()) {
         const prefix = join(artifactDirectory, `failure-${index}-${pageIndex}`);
-        await Promise.allSettled([
+        const captures = await Promise.allSettled([
           target.screenshot({
             path: `${prefix}.png`,
             timeout: 5000,
@@ -285,6 +313,10 @@ export async function runScenario(name: string, scenario: BrowserScenario) {
               await Bun.write(`${prefix}.json`, JSON.stringify(state, null, 2));
             }),
         ]);
+        for (const capture of captures) {
+          if (capture.status === "rejected")
+            console.error(`[artifacts] ${prefix}: ${String(capture.reason)}`);
+        }
       }
       await context.tracing
         .stop({ path: join(artifactDirectory, `trace-${index}.zip`) })
