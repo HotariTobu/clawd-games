@@ -1,6 +1,6 @@
 import { Memory } from "./model";
 import { characters } from "../../shared/characters";
-import { shuffled } from "../../shared/ui";
+import { shuffled } from "../../shared/random";
 import { variationBag } from "../../shared/variations";
 export const pairCounts = [3, 4, 6] as const;
 export class MemorySession {

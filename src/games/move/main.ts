@@ -1,7 +1,7 @@
 import { characterMotion } from "../../shared/characters";
 import { icon } from "../../shared/icons";
 import { mountGame } from "../../shared/ui";
-import { asset } from "../../shared/catalog";
+import { asset } from "../../shared/assets";
 import { Moving, generatedRooms } from "./model";
 import { arrange, dropCell, type Layout, type Rect } from "./layout";
 import "./style.css";

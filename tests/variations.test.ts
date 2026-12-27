@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { hideCharacters, variationBag } from "../src/shared/variations";
-import { shuffled } from "../src/shared/ui";
+import { shuffled } from "../src/shared/random";
 import { seededRandom } from "./helpers/random";
 
 test("候補を一巡するまで全画像を選び、一巡の境界でも同じ画像を連続させない", () => {

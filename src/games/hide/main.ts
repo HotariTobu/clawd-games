@@ -1,6 +1,6 @@
 import { characterMotion } from "../../shared/characters";
 import { mountGame } from "../../shared/ui";
-import { asset } from "../../shared/catalog";
+import { asset } from "../../shared/assets";
 import { Hide } from "./model";
 import "./style.css";
 const ui = mountGame("hide");

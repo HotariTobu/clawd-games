@@ -1,3 +1,4 @@
+import { shuffled } from "./random";
 import { characters } from "./characters";
 // Only characters able to hide on their own, without hands or restraints.
 export const hideCharacters = characters
@@ -12,11 +13,7 @@ export function variationBag<T>(values: readonly T[], random = Math.random) {
     previous: T | undefined;
   return () => {
     if (!remaining.length) {
-      remaining = [...values];
-      for (let i = remaining.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
-      }
+      remaining = shuffled(values, random);
       if (
         remaining.length > 1 &&
         remaining[remaining.length - 1] === previous

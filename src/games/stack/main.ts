@@ -1,7 +1,8 @@
 import { variationBag } from "../../shared/variations";
 import { mountGame } from "../../shared/ui";
-import { asset } from "../../shared/catalog";
-import { StackWorld, shapes, type Shape } from "./world";
+import { asset } from "../../shared/assets";
+import { StackWorld } from "./world";
+import { shapes, type Shape } from "./shapes";
 import "./style.css";
 import { Swing } from "./swing";
 const ui = mountGame("stack");

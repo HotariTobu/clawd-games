@@ -34,4 +34,3 @@ export const games = [
   { id: "dance", title: "Clawdダンス", image: "clawd-dance", color: "rose" },
 ] as const;
 export type GameId = (typeof games)[number]["id"];
-export { asset } from "./assets";

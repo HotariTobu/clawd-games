@@ -1,7 +1,6 @@
 import { outlines } from "./outlines";
 import Matter from "matter-js";
-import { type Shape } from "./shapes";
-export { shapes, type Shape } from "./shapes";
+import type { Shape } from "./shapes";
 const { Engine, Bodies, Body, Composite } = Matter;
 
 export class StackWorld {

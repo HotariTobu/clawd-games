@@ -1,4 +1,4 @@
-import { asset } from "./catalog";
+import { asset } from "./assets";
 import { animations, type Animation } from "./animations";
 
 export function animate(image: HTMLImageElement, initial: Animation) {

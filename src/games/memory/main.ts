@@ -1,6 +1,6 @@
 import { characters, characterMotion } from "../../shared/characters";
 import { mountGame } from "../../shared/ui";
-import { asset } from "../../shared/catalog";
+import { asset } from "../../shared/assets";
 import { animate } from "../../shared/view";
 import { MemorySession, pairCounts } from "./session";
 const ui = mountGame("memory");

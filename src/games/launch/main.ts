@@ -1,6 +1,6 @@
 import { icon } from "../../shared/icons";
 import { mountGame } from "../../shared/ui";
-import { asset } from "../../shared/catalog";
+import { asset } from "../../shared/assets";
 import {
   generatedCushions,
   launchPoint,

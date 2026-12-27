@@ -1,5 +1,5 @@
 import { mountGame } from "../../shared/ui";
-import { asset } from "../../shared/catalog";
+import { asset } from "../../shared/assets";
 import { animate } from "../../shared/view";
 import { Clawd } from "./clawd";
 import { bindTouch } from "./input";

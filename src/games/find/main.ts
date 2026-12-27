@@ -1,7 +1,8 @@
 import { characters, characterMotion } from "../../shared/characters";
 import { variationBag } from "../../shared/variations";
-import { mountGame, shuffled } from "../../shared/ui";
-import { asset } from "../../shared/catalog";
+import { mountGame } from "../../shared/ui";
+import { shuffled } from "../../shared/random";
+import { asset } from "../../shared/assets";
 import { animations, type Frame } from "../../shared/animations";
 import { silhouettes } from "./silhouettes";
 import { Meadow } from "./world";
