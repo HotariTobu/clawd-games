@@ -149,6 +149,56 @@ test(
   async ({ page }) => {
     await gamePage(page, "move");
     await start(page, "touch");
+    const inputEvents: unknown[] = [];
+    await page.exposeFunction("recordMoveInput", (event: unknown) => {
+      inputEvents.push(event);
+    });
+    await page.evaluate(() => {
+      for (const type of [
+        "pointerdown",
+        "pointermove",
+        "pointerup",
+        "pointercancel",
+        "gotpointercapture",
+        "lostpointercapture",
+        "touchstart",
+        "touchend",
+        "touchcancel",
+        "click",
+        "dblclick",
+      ]) {
+        document.addEventListener(
+          type,
+          (event) => {
+            const target = event.target as Element;
+            const pointer = event as PointerEvent;
+            const record = {
+              type,
+              target: target.outerHTML.slice(0, 300),
+              timestamp: event.timeStamp,
+              now: performance.now(),
+              pointerId: pointer.pointerId,
+              pointerType: pointer.pointerType,
+              x: pointer.clientX,
+              y: pointer.clientY,
+              cycle: document.body.dataset.cycle,
+            };
+            queueMicrotask(() => {
+              void (
+                window as unknown as {
+                  recordMoveInput: (event: unknown) => Promise<void>;
+                }
+              ).recordMoveInput({
+                ...record,
+                prevented: event.defaultPrevented,
+                cycleAfter: document.body.dataset.cycle,
+              });
+            });
+          },
+          true,
+        );
+      }
+    });
     const piece = page.locator('[data-piece="0"]');
     const before = (await piece.boundingBox())!;
     const cell = (await page.locator('[data-cell="0"]').boundingBox())!;
@@ -211,6 +261,10 @@ test(
       await page.getByRole("button", { name: "1列1行", exact: true }).tap();
       await expect(page.locator("#status")).toHaveText("1 / 3部屋 · 1 / 4体");
     } finally {
+      await test.info().attach("move-input-events", {
+        body: JSON.stringify(inputEvents, null, 2),
+        contentType: "application/json",
+      });
       await cdp.detach();
     }
   },
