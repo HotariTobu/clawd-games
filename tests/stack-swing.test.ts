@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { Swing } from "../src/games/stack/swing";
-import { StackWorld, shapes } from "../src/games/stack/world";
+import { StackWorld } from "../src/games/stack/world";
+import { shapes } from "../src/games/stack/shapes";
 test("支点を動かすと遅れて振れ、止めても揺れが続く", () => {
   const swing = new Swing();
   swing.target = 290;

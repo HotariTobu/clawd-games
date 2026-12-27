@@ -1,12 +1,8 @@
 import { expect, test } from "bun:test";
 import { Meadow } from "../src/games/find/world";
 
-function generator(seed: number) {
-  return () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
+import { seededRandom } from "./helpers/random";
+
 function clear(world: Meadow) {
   return world.residents.every((a, i) => {
     if (
@@ -33,14 +29,14 @@ test("広場は画面内に24人を重ならずに配置する", () => {
     [650, 210],
   ]) {
     for (let seed = 1; seed <= 15; seed++) {
-      const world = new Meadow(width, height, 24, generator(seed));
+      const world = new Meadow(width, height, 24, seededRandom(seed));
       expect(world.residents.length).toBe(24);
       expect(clear(world)).toBe(true);
     }
   }
 });
 test("歩いてもぶつからず、休む子は移動しない", () => {
-  const world = new Meadow(650, 450, 18, generator(42));
+  const world = new Meadow(650, 450, 18, seededRandom(42));
   const initial = world.residents.map((a) => ({ x: a.x, y: a.y }));
   const resting = new Set([0, 2, 4]);
   for (let frame = 0; frame < 1200; frame++) {
@@ -87,7 +83,7 @@ test("輪郭を使う広場は反転・全ポーズを含めて歩行中も衝�
     [288, 340],
     [650, 210],
   ]) {
-    const world = new Meadow(width, height, 24, generator(42), shapes);
+    const world = new Meadow(width, height, 24, seededRandom(42), shapes);
     expect(world.residents.length).toBe(24);
     for (let frame = 0; frame < 500; frame++) {
       world.step(30, new Set());

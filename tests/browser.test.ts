@@ -1,8 +1,9 @@
-import { expect, test } from "bun:test";
+import { test } from "bun:test";
 import { projectPath, root } from "../scripts/lib/paths";
+import { runBrowser } from "./helpers/browser";
 
 // Use an isolated server so the suite never relies on a running development session.
-test("browser game cycles, keyboard focus and reset regressions", async () => {
+test("開発サーバーで全ブラウザシナリオの操作・状態遷移・表示を検証する", async () => {
   const server = Bun.spawn(
     [
       process.execPath,
@@ -29,21 +30,7 @@ test("browser game cycles, keyboard focus and reset regressions", async () => {
       output += new TextDecoder().decode(value);
       url = output.match(/http:\/\/[^\s]+/)?.[0];
     }
-    const browser = Bun.spawn(
-      [process.execPath, projectPath("tests/play-browser.ts")],
-      {
-        // Run outside the project root to catch relative script and asset paths.
-        cwd: import.meta.dir,
-        env: { ...process.env, BASE_URL: url.replace(/\/$/, "") },
-        stdout: "inherit",
-        stderr: "inherit",
-      },
-    );
-    try {
-      expect(await browser.exited).toBe(0);
-    } finally {
-      browser.kill();
-    }
+    await runBrowser(url);
   } finally {
     reader.releaseLock();
     server.kill();

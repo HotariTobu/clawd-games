@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { GameCycle } from "../src/shared/cycle";
 
-test("preparing, starting, replaying and restarting have distinct responsibilities", () => {
+test("準備・開始・再プレイ・リセットで対応する処理と状態遷移を実行する", () => {
   let resets = 0,
     starts = 0,
     stops = 0;
@@ -45,7 +45,7 @@ test("preparing, starting, replaying and restarting have distinct responsibiliti
   ]);
 });
 
-test("old session callbacks never run after restart, replay or finish", async () => {
+test("リセット・終了・再プレイ後は古いセッションや取消済みの処理を実行しない", async () => {
   const cycle = new GameCycle({ reset() {} }, () => {});
   const called: string[] = [];
   cycle.after(0, () => called.push("ready"));

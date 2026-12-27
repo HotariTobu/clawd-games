@@ -1,3 +1,4 @@
+import { projectPath } from "../scripts/lib/paths";
 import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -28,13 +29,11 @@ test("SITE_URLは未設定を許容し、HTTP(S)公開URLのみ受け付ける",
 });
 
 test("全ページの公開メタ情報・サイトマップを生成し、URL変更と未設定への切替も反映する", async () => {
-  const directory = await mkdtemp(
-    join(process.env.TMPDIR ?? tmpdir(), "clawd-seo-"),
-  );
+  const directory = await mkdtemp(join(tmpdir(), "clawd-seo-"));
   try {
     for (const path of pagePaths) {
       const source = await Bun.file(
-        path === "/" ? "src/index.html" : `src${path}index.html`,
+        projectPath(path === "/" ? "src/index.html" : `src${path}index.html`),
       ).text();
       await Bun.write(join(directory, `.${path}index.html`), source);
     }

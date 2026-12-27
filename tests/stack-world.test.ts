@@ -1,5 +1,7 @@
+import { projectPath } from "../scripts/lib/paths";
 import { expect, test } from "bun:test";
-import { StackWorld, shapes } from "../src/games/stack/world";
+import { StackWorld } from "../src/games/stack/world";
+import { shapes } from "../src/games/stack/shapes";
 test("中央に落としたClawdは床で止まり、違う形も積める", () => {
   const world = new StackWorld();
   world.drop(shapes[0], 200, -200);
@@ -75,6 +77,30 @@ test("透明な余白と耳の間は物理形状に含めず、回転後も輪�
       expect(Matter.Query.point([body], point(0.5, 0.6)).length).toBe(1);
     }
     expect(body.parts.length).toBeGreaterThan(2);
+    world.dispose();
+  }
+});
+
+test("全10種類の形は異なる画像と有効な切り抜き範囲を持ち、中央に落とすと安定する", async () => {
+  expect(new Set(shapes.map((s) => s.image)).size).toBe(10);
+  for (const shape of shapes) {
+    expect(
+      await Bun.file(
+        projectPath(`src/assets/clawd/${shape.image}.png`),
+      ).exists(),
+    ).toBe(true);
+    const [l, t, r, b] = shape.crop;
+    expect(l).toBeGreaterThanOrEqual(0);
+    expect(t).toBeGreaterThanOrEqual(0);
+    expect(r).toBeLessThanOrEqual(160);
+    expect(b).toBeLessThanOrEqual(160);
+    expect(r).toBeGreaterThan(l);
+    expect(b).toBeGreaterThan(t);
+    const world = new StackWorld();
+    world.drop(shape, 200, -200);
+    for (let i = 0; i < 400; i++) world.step();
+    expect(world.settled).toBe(true);
+    expect(world.fallen).toBe(0);
     world.dispose();
   }
 });

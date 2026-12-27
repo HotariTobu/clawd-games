@@ -10,7 +10,7 @@ test("全回転の組合せで部屋と手元のマスサイズが同じで画�
   ]) {
     for (const room of rooms) {
       for (let mask = 0; mask < 2 ** room.pieces.length; mask++) {
-        const game = new Moving(room);
+        const game = new Moving(room, () => 0);
         game.rotations = room.pieces.map((_, i) => !!(mask & (1 << i)));
         const sizes = room.pieces.map((_, i) => game.dimensions(i));
         const layout = arrange(width, height, room, sizes);
