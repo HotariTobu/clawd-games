@@ -7,16 +7,16 @@ import {
   finalizeSEO,
   pagePaths,
   publicMetadata,
-  siteOrigin,
+  siteURL,
 } from "../scripts/lib/seo";
 
 test("SITE_URLは未設定を許容し、HTTP(S)公開URLのみ受け付ける", () => {
-  expect(siteOrigin()).toBeUndefined();
-  expect(siteOrigin(" ")).toBeUndefined();
-  expect(siteOrigin(" https://games.example.com/ ")).toBe(
+  expect(siteURL()).toBeUndefined();
+  expect(siteURL(" ")).toBeUndefined();
+  expect(siteURL(" https://games.example.com/ ")).toBe(
     "https://games.example.com",
   );
-  expect(siteOrigin("http://localhost:3000")).toBe("http://localhost:3000");
+  expect(siteURL("http://localhost:3000")).toBe("http://localhost:3000");
   for (const value of [
     "not-a-url",
     "ftp://example.com",
@@ -24,7 +24,7 @@ test("SITE_URLは未設定を許容し、HTTP(S)公開URLのみ受け付ける",
     "https://example.com/?q=a",
     "https://example.com/#hash",
   ]) {
-    expect(() => siteOrigin(value)).toThrow();
+    expect(() => siteURL(value)).toThrow();
   }
 });
 

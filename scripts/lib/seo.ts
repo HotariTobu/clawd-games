@@ -1,10 +1,12 @@
 import { unlink } from "node:fs/promises";
 import { resolve } from "node:path";
-import { games } from "../../src/shared/catalog";
+import { pages } from "./pages";
 
-export const pagePaths = ["/", ...games.map((game) => `/games/${game.id}/`)];
+export const pagePaths = pages.map(
+  (page) => `/${page.path.replace(/index\.html$/, "")}`,
+);
 
-export function siteOrigin(value?: string): string | undefined {
+export function siteURL(value?: string): string | undefined {
   if (!value?.trim()) return;
   const url = new URL(value.trim());
   if (
@@ -32,37 +34,37 @@ function escape(value: string) {
 export function publicMetadata(
   html: string,
   path: string,
-  origin?: string,
+  siteURL?: string,
 ): string {
   html = html
     .replace(/\s*<link\b[^>]*rel="canonical"[^>]*>/g, "")
     .replace(/\s*<meta\b[^>]*property="og:url"[^>]*>/g, "");
-  const image = escape(`${origin ?? ""}/assets/social/cover.png`);
+  const image = escape(`${siteURL ?? ""}/assets/social/cover.png`);
   html = html.replace(
     /(<meta\b[^>]*(?:property="og:image"|name="twitter:image")\s+content=")[^"]*(")/g,
     (_, before, after) => `${before}${image}${after}`,
   );
-  if (!origin) return html;
-  const url = escape(`${origin}${path}`);
+  if (!siteURL) return html;
+  const url = escape(`${siteURL}${path}`);
   return html.replace(
     "</head>",
     `  <link rel="canonical" href="${url}">\n  <meta property="og:url" content="${url}">\n</head>`,
   );
 }
 
-export async function finalizeSEO(directory: string, origin?: string) {
+export async function finalizeSEO(directory: string, siteURL?: string) {
   for (const path of pagePaths) {
     const file = resolve(directory, `.${path}index.html`);
     await Bun.write(
       file,
-      publicMetadata(await Bun.file(file).text(), path, origin),
+      publicMetadata(await Bun.file(file).text(), path, siteURL),
     );
   }
   const sitemap = resolve(directory, "sitemap.xml");
-  if (origin) {
+  if (siteURL) {
     await Bun.write(
       sitemap,
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pagePaths.map((path) => `  <url><loc>${escape(`${origin}${path}`)}</loc></url>`).join("\n")}\n</urlset>\n`,
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pagePaths.map((path) => `  <url><loc>${escape(`${siteURL}${path}`)}</loc></url>`).join("\n")}\n</urlset>\n`,
     );
   } else {
     try {

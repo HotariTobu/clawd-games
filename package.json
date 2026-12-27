@@ -10,7 +10,7 @@
     "generate:site": "bun scripts/generate-site.ts",
     "generate:cover": "bun scripts/generate-cover.ts",
     "generate:find-silhouettes": "bun scripts/generate-find-silhouettes.ts",
-    "generate:stack-shapes": "bun scripts/generate-stack-shapes.ts"
+    "generate:stack-outlines": "bun scripts/generate-stack-outlines.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

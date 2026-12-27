@@ -3,112 +3,118 @@ import { chromium } from "@playwright/test";
 import { characters } from "../src/shared/characters";
 import { animations } from "../src/shared/animations";
 
-// Conservative unions of alpha silhouettes, including every frame and pose motion.
-// Regenerate after changing meadow artwork or the shared pose-motion ranges.
-const browser = await chromium.launch({ headless: true });
-try {
-  const page = await browser.newPage();
-  const outlines: Record<string, number[][]> = {};
-  for (const character of characters.filter((c) => c.meadow)) {
-    const files = [
-      ...new Set([
-        character.image,
-        ...(character.animation
-          ? animations[character.animation].map((f) => f[0])
-          : []),
-      ]),
-    ];
-    const sources = await Promise.all(
-      files.map(
-        async (name) =>
-          `data:image/png;base64,${Buffer.from(await Bun.file(projectPath(`src/assets/clawd/${name}.png`)).arrayBuffer()).toString("base64")}`,
-      ),
-    );
-    outlines[character.image] = await page.evaluate(
-      async ({ sources, motion }) => {
-        const size = 160,
-          grid = 40;
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = size;
-        const context = canvas.getContext("2d", { willReadFrequently: true })!;
-        const occupied = Array.from({ length: grid }, () =>
-          Array<boolean>(grid).fill(false),
-        );
-        for (const source of sources) {
-          const image = new Image();
-          image.src = source;
-          await image.decode();
-          for (let step = 0; step <= 16; step++) {
-            const phase = step / 16,
-              wave = Math.sin(phase * Math.PI * 2);
-            let sx = 1,
-              sy = 1,
-              angle = 0,
-              dy = 0;
-            if (motion === "breathe") {
-              sx += 0.025 * phase;
-              sy -= 0.025 * phase;
-            }
-            if (motion === "sway") angle = wave * 2;
-            if (motion === "squeeze") {
-              sx += 0.035 * phase;
-              sy -= 0.05 * phase;
-            }
-            if (motion === "bob") dy = -size * 0.03 * phase;
-            if (motion === "shiver") angle = wave * 1.5;
-            if (motion === "doze") {
-              angle = 2 * phase;
-              sy -= 0.03 * phase;
-            }
-            context.setTransform(1, 0, 0, 1, 0, 0);
-            context.clearRect(0, 0, size, size);
-            context.translate(size / 2, size * 0.85 + dy);
-            context.rotate((angle * Math.PI) / 180);
-            context.scale(sx, sy);
-            context.drawImage(image, -size / 2, -size * 0.85, size, size);
-            const pixels = context.getImageData(0, 0, size, size).data;
-            for (let y = 0; y < size; y++)
-              for (let x = 0; x < size; x++) {
-                if (pixels[(y * size + x) * 4 + 3] < 16) continue;
-                occupied[Math.floor(y / 4)][Math.floor(x / 4)] = true;
+export async function generateFindSilhouettes() {
+  // Conservative unions of alpha silhouettes, including every frame and pose motion.
+  // Regenerate after changing meadow artwork or the shared pose-motion ranges.
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    const outlines: Record<string, number[][]> = {};
+    for (const character of characters.filter((c) => c.meadow)) {
+      const files = [
+        ...new Set([
+          character.image,
+          ...(character.animation
+            ? animations[character.animation].map((f) => f[0])
+            : []),
+        ]),
+      ];
+      const sources = await Promise.all(
+        files.map(
+          async (name) =>
+            `data:image/png;base64,${Buffer.from(await Bun.file(projectPath(`src/assets/clawd/${name}.png`)).arrayBuffer()).toString("base64")}`,
+        ),
+      );
+      outlines[character.image] = await page.evaluate(
+        async ({ sources, motion }) => {
+          const size = 160,
+            grid = 40;
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = size;
+          const context = canvas.getContext("2d", {
+            willReadFrequently: true,
+          })!;
+          const occupied = Array.from({ length: grid }, () =>
+            Array<boolean>(grid).fill(false),
+          );
+          for (const source of sources) {
+            const image = new Image();
+            image.src = source;
+            await image.decode();
+            for (let step = 0; step <= 16; step++) {
+              const phase = step / 16,
+                wave = Math.sin(phase * Math.PI * 2);
+              let sx = 1,
+                sy = 1,
+                angle = 0,
+                dy = 0;
+              if (motion === "breathe") {
+                sx += 0.025 * phase;
+                sy -= 0.025 * phase;
               }
+              if (motion === "sway") angle = wave * 2;
+              if (motion === "squeeze") {
+                sx += 0.035 * phase;
+                sy -= 0.05 * phase;
+              }
+              if (motion === "bob") dy = -size * 0.03 * phase;
+              if (motion === "shiver") angle = wave * 1.5;
+              if (motion === "doze") {
+                angle = 2 * phase;
+                sy -= 0.03 * phase;
+              }
+              context.setTransform(1, 0, 0, 1, 0, 0);
+              context.clearRect(0, 0, size, size);
+              context.translate(size / 2, size * 0.85 + dy);
+              context.rotate((angle * Math.PI) / 180);
+              context.scale(sx, sy);
+              context.drawImage(image, -size / 2, -size * 0.85, size, size);
+              const pixels = context.getImageData(0, 0, size, size).data;
+              for (let y = 0; y < size; y++)
+                for (let x = 0; x < size; x++) {
+                  if (pixels[(y * size + x) * 4 + 3] < 16) continue;
+                  occupied[Math.floor(y / 4)][Math.floor(x / 4)] = true;
+                }
+            }
           }
-        }
-        const boxes: number[][] = [];
-        for (let y = 0; y < grid; y++) {
-          for (let x = 0; x < grid; x++) {
-            if (!occupied[y][x]) continue;
-            const start = x;
-            while (x + 1 < grid && occupied[y][x + 1]) x++;
-            const previous = boxes.find(
-              (b) =>
-                b[0] === start / grid &&
-                b[2] === (x + 1) / grid &&
-                b[3] === y / grid,
-            );
-            if (previous) previous[3] = (y + 1) / grid;
-            else
-              boxes.push([
-                start / grid,
-                y / grid,
-                (x + 1) / grid,
-                (y + 1) / grid,
-              ]);
+          const boxes: number[][] = [];
+          for (let y = 0; y < grid; y++) {
+            for (let x = 0; x < grid; x++) {
+              if (!occupied[y][x]) continue;
+              const start = x;
+              while (x + 1 < grid && occupied[y][x + 1]) x++;
+              const previous = boxes.find(
+                (b) =>
+                  b[0] === start / grid &&
+                  b[2] === (x + 1) / grid &&
+                  b[3] === y / grid,
+              );
+              if (previous) previous[3] = (y + 1) / grid;
+              else
+                boxes.push([
+                  start / grid,
+                  y / grid,
+                  (x + 1) / grid,
+                  (y + 1) / grid,
+                ]);
+            }
           }
-        }
-        return boxes;
-      },
-      { sources, motion: character.animation ? "" : character.motion },
+          return boxes;
+        },
+        { sources, motion: character.animation ? "" : character.motion },
+      );
+    }
+    await Bun.write(
+      projectPath("src/games/find/silhouettes.ts"),
+      `// Generated by bun scripts/generate-find-silhouettes.ts; normalized alpha-union rectangles.\nimport type { Silhouette } from "./collision";\nexport const silhouettes: Record<string, Silhouette> = {\n${Object.entries(
+        outlines,
+      )
+        .map(([name, boxes]) => `  "${name}": ${JSON.stringify(boxes)},`)
+        .join("\n")}\n};\n`,
     );
+  } finally {
+    await browser.close();
   }
-  await Bun.write(
-    projectPath("src/games/find/silhouettes.ts"),
-    `// Generated by bun scripts/generate-find-silhouettes.ts; normalized alpha-union rectangles.\nimport type { Silhouette } from "./collision";\nexport const silhouettes: Record<string, Silhouette> = {\n${Object.entries(
-      outlines,
-    )
-      .map(([name, boxes]) => `  "${name}": ${JSON.stringify(boxes)},`)
-      .join("\n")}\n};\n`,
-  );
-} finally {
-  await browser.close();
 }
+
+if (import.meta.main) await generateFindSilhouettes();

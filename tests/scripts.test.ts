@@ -8,19 +8,30 @@ test("スクリプトの入出力先は作業ディレクトリに依存しな�
   );
 });
 
-test("ページ生成モジュールはimportだけではファイルを更新しない", async () => {
-  const child = Bun.spawn(
-    [
-      process.execPath,
-      "-e",
-      `Bun.write = () => { throw new Error("import must not write files"); }; await import(${JSON.stringify(projectPath("scripts/generate-site.ts"))})`,
-    ],
-    {
-      cwd: import.meta.dir,
-      stdout: "pipe",
-      stderr: "pipe",
-    },
-  );
-  const error = await new Response(child.stderr).text();
-  expect(await child.exited, error).toBe(0);
-});
+for (const script of [
+  "generate-site.ts",
+  "generate-cover.ts",
+  "generate-find-silhouettes.ts",
+  "generate-stack-outlines.ts",
+]) {
+  test(`${script}はimportだけでは生成処理を実行しない`, async () => {
+    const child = Bun.spawn(
+      [
+        process.execPath,
+        "-e",
+        `
+      const { chromium } = await import("@playwright/test");
+      chromium.launch = () => { throw new Error("import must not launch a browser"); };
+      Bun.write = () => { throw new Error("import must not write files"); };
+      await import(${JSON.stringify(projectPath("scripts", script))});
+    `,
+      ],
+      { cwd: import.meta.dir, stdout: "pipe", stderr: "pipe" },
+    );
+    const [output, error] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+    ]);
+    expect(await child.exited, output + error).toBe(0);
+  });
+}

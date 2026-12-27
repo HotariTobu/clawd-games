@@ -6,7 +6,7 @@ import { withProject } from "./helpers/project";
 test("輪郭生成は既存の出力なしで同じ結果を再生成する", async () => {
   await withProject(async (directory, run) => {
     for (const [script, output] of [
-      ["generate-stack-shapes.ts", "src/games/stack/outlines.ts"],
+      ["generate-stack-outlines.ts", "src/games/stack/outlines.ts"],
       ["generate-find-silhouettes.ts", "src/games/find/silhouettes.ts"],
     ]) {
       const file = join(directory, output);

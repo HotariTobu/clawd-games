@@ -13,7 +13,21 @@ bun run dev
 
 http://localhost:3000/ で開く。
 
+## 構成
+
+- `src/`：トップページ・素材・ゲーム・共通実装
+- `src/games/<id>/`：各ゲームのHTML・操作／描画・モデル・専用スタイル
+- `scripts/`：ビルドと生成コマンド。共通処理は`lib/`
+- `tests/`：対象別のテスト。ブラウザシナリオは`browser/`、実行補助は`helpers/`
+- `dist/`：ビルド結果。Git管理しない
+
 ## 検証
+
+ブラウザテスト・素材生成にはPlaywright管理のChromiumが必要。初回とPlaywright更新時に実行する：
+
+```sh
+bunx --no-install playwright install chromium
+```
 
 ```sh
 bun test
@@ -22,11 +36,20 @@ bun lint --max-warnings=0
 bun fmt --check
 ```
 
-ブラウザテスト・素材生成にはPlaywright管理のChromiumが必要。初回とPlaywright更新時に実行する：
+`bun test`は開発サーバーとリポジトリ配下の公開パスの両方でブラウザシナリオを実行する。
+ローカルの整形には`bun fmt`を使う。
+
+## 生成
 
 ```sh
-bunx --no-install playwright install chromium
+bun run generate:site
+bun run generate:cover
+bun run generate:find-silhouettes
+bun run generate:stack-outlines
 ```
+
+ページ・素材の定義を変更したら、対応する生成結果も更新する。
+ビルドはソースHTMLを書き換えず、公開用のページ情報を反映する。
 
 ## ビルド・公開
 
@@ -42,5 +65,6 @@ canonical・共有用の絶対URL・サイトマップがビルド時に生成�
 ローカル用には `bun run build` だけでもビルドできる。
 
 GitHub Pagesの公開元を **GitHub Actions** にすると、`main`へのpushで検証・ビルド・公開する。
-手動実行も可能。ワークフローはGitHubから公開URLを受け取るため、`SITE_URL`の個別設定は不要。
-ローカルの整形には `bun fmt` を使う。
+`main`での手動実行も可能。PRでは検証・ビルドのみを実行する。
+ワークフローはGitHubから公開URLを受け取るため、`SITE_URL`の個別設定は不要。
+ブラウザテスト失敗時の記録はActionsの`browser-failures`から取得できる。
