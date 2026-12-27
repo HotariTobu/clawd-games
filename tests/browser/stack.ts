@@ -1,5 +1,7 @@
 import { shapes } from "../../src/games/stack/shapes";
 import { expect } from "@playwright/test";
+import { seededRandom } from "../helpers/random";
+import { expectFits } from "./layout";
 import type { BrowserScenario } from "./harness";
 
 export const stack: BrowserScenario = async (suite) => {
@@ -28,16 +30,40 @@ export const stackShapes: BrowserScenario = async ({
   open,
   activate,
   nextStackShape,
+  restart,
+  start,
 }) => {
   const page = await open("stack");
+  await page.evaluate(`Math.random = (${seededRandom.toString()})(42)`);
+  await restart(page);
+  await start(page);
   const seen = new Set<string>();
   for (let i = 0; i < shapes.length; i++) {
     step(`stack: shape ${i + 1}/${shapes.length}`);
     const held = page.locator(".stack-held");
-    await expect(held).toBeVisible();
+    await expectFits(page, ".stack-held, .stack-next-wrap");
     seen.add((await held.getAttribute("data-image"))!);
+    const before = (await held.boundingBox())!;
+    const sprite = await held
+      .locator("canvas")
+      .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    const preview = await page
+      .locator(".stack-next")
+      .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
     await activate(page, ".stack-held");
+    const dropped = page.locator(".stack-piece").last();
+    expect(
+      await dropped.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()),
+    ).toBe(sprite);
+    const after = (await dropped.boundingBox())!;
+    expect(after.width).toBeCloseTo(before.width, 1);
+    expect(after.height).toBeCloseTo(before.height, 1);
     await nextStackShape(page);
+    expect(
+      await held
+        .locator("canvas")
+        .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()),
+    ).toBe(preview);
     await expect(page.locator("body")).toHaveAttribute("data-cycle", "playing");
   }
   expect([...seen].sort()).toEqual(shapes.map((shape) => shape.image).sort());

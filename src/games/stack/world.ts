@@ -34,7 +34,7 @@ export class StackWorld {
     };
     const parts = outlines[shape.image].map(([l, t, r, b]) =>
       Bodies.rectangle(
-        x + ((l + r) / 2 - 0.5) * shape.width,
+        x + ((l + r) / 2 - 0.5) * shape.width * (shape.mirrored ? -1 : 1),
         y + ((t + b) / 2 - 0.5) * shape.height,
         (r - l) * shape.width,
         (b - t) * shape.height,

@@ -57,6 +57,7 @@ for (const [name, scenario] of [
           moveDrag,
           launchCourse,
           stackDrag,
+          stackShapes,
         ].includes(scenario)
       ? "@layout"
       : [];

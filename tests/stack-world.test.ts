@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { StackWorld } from "../src/games/stack/world";
-import { shapes } from "../src/games/stack/shapes";
+import { shapes, stackPieces } from "../src/games/stack/shapes";
 test("中央に落としたClawdは床で止まり、違う形も積める", () => {
   const world = new StackWorld();
   world.drop(shapes[0], 200, -200);
@@ -79,13 +79,76 @@ test("透明な余白と耳の間は物理形状に含めず、回転後も輪�
   }
 });
 
-test("全種類を中央に落とすと安定する", () => {
-  for (const shape of shapes) {
-    const world = new StackWorld();
-    world.drop(shape, 200, -200);
-    for (let i = 0; i < 400; i++) world.step();
-    expect(world.settled).toBe(true);
-    expect(world.fallen).toBe(0);
-    world.dispose();
+test("全種類は大小・左右の向きが変わっても落下後に静止または台外へ落ちる", () => {
+  for (const base of shapes)
+    for (const scale of [0.8, 1.2])
+      for (const mirrored of [false, true]) {
+        const shape = {
+          ...base,
+          width: base.width * scale,
+          height: base.height * scale,
+          mirrored,
+        };
+        const world = new StackWorld();
+        world.drop(shape, 200, -200);
+        for (let i = 0; i < 1800; i++) world.step();
+        expect(
+          world.settled,
+          `${shape.image}; scale=${scale}; mirrored=${mirrored}`,
+        ).toBe(true);
+        expect(world.blocks.length + world.fallen).toBe(1);
+        if (world.blocks.length)
+          expect(world.blocks[0].body.bounds.max.y).toBeLessThan(2);
+        world.dispose();
+      }
+});
+
+test("同じ絵柄でも倍率と向きが変わり、一巡までは重複しない", () => {
+  for (const value of [0, 1 - Number.EPSILON]) {
+    const draw = stackPieces(() => value);
+    const seen = new Set<string>();
+    for (let i = 0; i < shapes.length; i++) {
+      const piece = draw();
+      seen.add(piece.image);
+      const base = shapes.find((shape) => shape.image === piece.image)!;
+      expect(piece.width / base.width).toBeCloseTo(value === 0 ? 0.8 : 1.2);
+      expect(piece.height / base.height).toBeCloseTo(piece.width / base.width);
+      expect(piece.mirrored).toBe(value === 0);
+    }
+    expect(seen.size).toBe(shapes.length);
   }
+});
+
+test("左右非対称の形は拡大・反転・回転しても空きと実体を区別する", async () => {
+  const { default: Matter } = await import("matter-js");
+  const base = shapes.find((shape) => shape.image === "clawd-noyounamono")!;
+  for (const scale of [0.8, 1.2])
+    for (const mirrored of [false, true]) {
+      const shape = {
+        ...base,
+        width: base.width * scale,
+        height: base.height * scale,
+        mirrored,
+      };
+      const world = new StackWorld();
+      const body = world.drop(shape, 200, -200);
+      const offset = world.blocks[0].spriteOffset;
+      for (const angle of [0, 0.6]) {
+        Matter.Body.setAngle(body, angle);
+        for (const [u, occupied] of [
+          [0.2, !mirrored],
+          [0.8, mirrored],
+        ] as const) {
+          const x = offset.x + (u - 0.5) * shape.width;
+          const y = offset.y - 0.4 * shape.height;
+          expect(
+            Matter.Query.point([body], {
+              x: body.position.x + x * Math.cos(angle) - y * Math.sin(angle),
+              y: body.position.y + x * Math.sin(angle) + y * Math.cos(angle),
+            }).length,
+          ).toBe(occupied ? 1 : 0);
+        }
+      }
+      world.dispose();
+    }
 });

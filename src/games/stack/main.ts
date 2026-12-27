@@ -1,15 +1,14 @@
-import { variationBag } from "../../shared/variations";
 import { mountGame } from "../../shared/ui";
 import { asset } from "../../shared/assets";
 import { StackWorld } from "./world";
-import { shapes, type Shape } from "./shapes";
+import { shapes, stackPieces, type Shape } from "./shapes";
 import "./style.css";
 import { Swing } from "./swing";
 const ui = mountGame("stack");
 ui.board.classList.add("stack-board");
 ui.controls.innerHTML = "";
 const images = new Map<string, HTMLImageElement>();
-let drawShape = variationBag(shapes);
+let drawShape = stackPieces();
 let world = new StackWorld(),
   upcoming: Shape,
   current: Shape;
@@ -33,19 +32,22 @@ function sprite(shape: Shape) {
     [left, top, right, bottom] = shape.crop;
   canvas.width = right - left;
   canvas.height = bottom - top;
-  canvas
-    .getContext("2d")!
-    .drawImage(
-      images.get(shape.image)!,
-      left,
-      top,
-      canvas.width,
-      canvas.height,
-      0,
-      0,
-      canvas.width,
-      canvas.height,
-    );
+  const context = canvas.getContext("2d")!;
+  if (shape.mirrored) {
+    context.translate(canvas.width, 0);
+    context.scale(-1, 1);
+  }
+  context.drawImage(
+    images.get(shape.image)!,
+    left,
+    top,
+    canvas.width,
+    canvas.height,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
   return canvas;
 }
 function render() {
@@ -129,7 +131,7 @@ function reset() {
   sprites = new Map();
   camera = settling = stable = accumulator = previous = 0;
   pointer = null;
-  drawShape = variationBag(shapes);
+  drawShape = stackPieces();
   current = drawShape();
   upcoming = drawShape();
   ui.focus.transition(ui.board, () => {
