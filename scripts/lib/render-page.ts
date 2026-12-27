@@ -21,12 +21,12 @@ export function renderPage(html: string, path: string): string {
   <meta property="og:image" content="/assets/social/cover.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="さまざまな姿のClawdを並べたカバー画像">
+  <meta property="og:image:alt" content="さまざまな姿のClawd">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${page.title}">
   <meta name="twitter:description" content="${page.description}">
   <meta name="twitter:image" content="/assets/social/cover.png">
-  <meta name="twitter:image:alt" content="さまざまな姿のClawdを並べたカバー画像">
+  <meta name="twitter:image:alt" content="さまざまな姿のClawd">
   <!-- sharing:end -->`,
   );
   if (page.path === "index.html") {

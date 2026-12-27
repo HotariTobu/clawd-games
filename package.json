@@ -1,6 +1,6 @@
 {
   "name": "clawd-games",
-  "description": "Clawdと遊ぶブラウザゲーム",
+  "description": "Clawdと遊ぶ",
   "private": true,
   "type": "module",
   "packageManager": "bun@1.5.0",
