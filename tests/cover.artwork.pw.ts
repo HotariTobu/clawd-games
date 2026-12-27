@@ -27,7 +27,7 @@ test("カバーは現在のゲーム数と1件追加した構成で画像が画�
           images.map((image) => (image as HTMLImageElement).decode()),
         ),
       );
-    expect(await page.locator(".tile").count()).toBe(count);
+    await expect(page.locator(".tile")).toHaveCount(count);
     const tiles = await page.locator(".tile").evaluateAll((elements) =>
       elements.map((tile) => {
         const rect = tile.getBoundingClientRect();

@@ -34,9 +34,8 @@ test(
             "1 / 6 · 間違い：1回",
           );
           await page.clock.runFor(1700);
-          await expect(page.locator("#board")).toHaveAttribute(
-            "data-phase",
-            "peek",
+          await expect(page.locator(".hide-cue")).toHaveText(
+            "この箱を覚えてね",
           );
         }
         const target = await page

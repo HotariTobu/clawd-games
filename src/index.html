@@ -1,42 +1,229 @@
 <!doctype html>
 <html lang="ja">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f2e9">
-  <title>Clawd Games</title>
-  <meta name="description" content="Clawdと遊ぶ">
-  <!-- sharing:start -->
-  <meta property="og:type" content="website">
-  <meta property="og:locale" content="ja_JP">
-  <meta property="og:site_name" content="Clawd Games">
-  <meta property="og:title" content="Clawd Games">
-  <meta property="og:description" content="Clawdと遊ぶ">
-  <meta property="og:image" content="/assets/social/cover.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="さまざまな姿のClawd">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Clawd Games">
-  <meta name="twitter:description" content="Clawdと遊ぶ">
-  <meta name="twitter:image" content="/assets/social/cover.png">
-  <meta name="twitter:image:alt" content="さまざまな姿のClawd">
-  <!-- sharing:end -->
-  <link rel="icon" href="./assets/brand/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./shared/style.css">
-  <link rel="stylesheet" href="./index.css">
-</head>
-<body>
-  <header class="site-header"><h1 class="brand"><img src="./assets/brand/logo.svg" alt="Clawd Games" width="136" height="40"></h1></header>
-  <main class="home"><nav id="game-grid" class="game-grid" aria-label="ゲーム一覧">
-      <a class="game-card peach" href="/games/pet"><div class="card-art pet"><img src="./assets/clawd/clawd-nadenade.png" alt="" width="180" height="180"></div><div class="card-info"><h2>Clawdと触れ合う</h2><span class="card-play" aria-hidden="true"><img class="ui-icon" data-icon="play" src="./assets/icons/play.svg" width="24" height="24" alt="" aria-hidden="true" draggable="false"></span></div></a>
-      <a class="game-card lavender" href="/games/find"><div class="card-art find"><img src="./assets/clawd/clawd-rabbit.png" alt="" width="180" height="180"></div><div class="card-info"><h2>Clawdを探せ</h2><span class="card-play" aria-hidden="true"><img class="ui-icon" data-icon="play" src="./assets/icons/play.svg" width="24" height="24" alt="" aria-hidden="true" draggable="false"></span></div></a>
-      <a class="game-card sky" href="/games/hide"><div class="card-art hide"><img src="./assets/clawd/clawd-cat.png" alt="" width="180" height="180"></div><div class="card-info"><h2>Clawdかくれんぼ</h2><span class="card-play" aria-hidden="true"><img class="ui-icon" data-icon="play" src="./assets/icons/play.svg" width="24" height="24" alt="" aria-hidden="true" draggable="false"></span></div></a>
-      <a class="game-card butter" href="/games/memory"><div class="card-art memory"><img src="./assets/clawd/clawd-panda.png" alt="" width="180" height="180"></div><div class="card-info"><h2>Clawd神経衰弱</h2><span class="card-play" aria-hidden="true"><img class="ui-icon" data-icon="play" src="./assets/icons/play.svg" width="24" height="24" alt="" aria-hidden="true" draggable="false"></span></div></a>
-      <a class="game-card sage" href="/games/stack"><div class="card-art stack"><img src="./assets/clawd/clawd-dede.png" alt="" width="180" height="180"></div><div class="card-info"><h2>Clawd積み</h2><span class="card-play" aria-hidden="true"><img class="ui-icon" data-icon="play" src="./assets/icons/play.svg" width="24" height="24" alt="" aria-hidden="true" draggable="false"></span></div></a>
-      <a class="game-card apricot" href="/games/launch"><div class="card-art launch"><img src="./assets/clawd/clawd-pinch.png" alt="" width="180" height="180"></div><div class="card-info"><h2>Clawdのびーる</h2><span class="card-play" aria-hidden="true"><img class="ui-icon" data-icon="play" src="./assets/icons/play.svg" width="24" height="24" alt="" aria-hidden="true" draggable="false"></span></div></a>
-      <a class="game-card mint" href="/games/move"><div class="card-art move"><img src="./assets/clawd/clawd-gunyari.png" alt="" width="180" height="180"></div><div class="card-info"><h2>Clawdお引っ越し</h2><span class="card-play" aria-hidden="true"><img class="ui-icon" data-icon="play" src="./assets/icons/play.svg" width="24" height="24" alt="" aria-hidden="true" draggable="false"></span></div></a>
-      <a class="game-card rose" href="/games/dance"><div class="card-art dance"><img src="./assets/clawd/clawd-dance.png" alt="" width="180" height="180"></div><div class="card-info"><h2>Clawdダンス</h2><span class="card-play" aria-hidden="true"><img class="ui-icon" data-icon="play" src="./assets/icons/play.svg" width="24" height="24" alt="" aria-hidden="true" draggable="false"></span></div></a>
-    </nav></main>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f2e9" />
+    <title>Clawd Games</title>
+    <meta name="description" content="Clawdと遊ぶ" />
+    <!-- sharing:start -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:site_name" content="Clawd Games" />
+    <meta property="og:title" content="Clawd Games" />
+    <meta property="og:description" content="Clawdと遊ぶ" />
+    <meta property="og:image" content="/assets/social/cover.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="さまざまな姿のClawd" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Clawd Games" />
+    <meta name="twitter:description" content="Clawdと遊ぶ" />
+    <meta name="twitter:image" content="/assets/social/cover.png" />
+    <meta name="twitter:image:alt" content="さまざまな姿のClawd" />
+    <!-- sharing:end -->
+    <link rel="icon" href="./assets/brand/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./shared/style.css" />
+    <link rel="stylesheet" href="./index.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <h1 class="brand">
+        <img
+          src="./assets/brand/logo.svg"
+          alt="Clawd Games"
+          width="136"
+          height="40"
+        />
+      </h1>
+    </header>
+    <main class="home">
+      <nav id="game-grid" class="game-grid" aria-label="ゲーム一覧">
+        <a class="game-card peach" href="/games/pet"
+          ><div class="card-art pet">
+            <img
+              src="./assets/clawd/clawd-nadenade.png"
+              alt=""
+              width="180"
+              height="180"
+            />
+          </div>
+          <div class="card-info">
+            <h2>Clawdと触れ合う</h2>
+            <span class="card-play" aria-hidden="true"
+              ><img
+                class="ui-icon"
+                data-icon="play"
+                src="./assets/icons/play.svg"
+                width="24"
+                height="24"
+                alt=""
+                aria-hidden="true"
+                draggable="false"
+            /></span></div
+        ></a>
+        <a class="game-card lavender" href="/games/find"
+          ><div class="card-art find">
+            <img
+              src="./assets/clawd/clawd-rabbit.png"
+              alt=""
+              width="180"
+              height="180"
+            />
+          </div>
+          <div class="card-info">
+            <h2>Clawdを探せ</h2>
+            <span class="card-play" aria-hidden="true"
+              ><img
+                class="ui-icon"
+                data-icon="play"
+                src="./assets/icons/play.svg"
+                width="24"
+                height="24"
+                alt=""
+                aria-hidden="true"
+                draggable="false"
+            /></span></div
+        ></a>
+        <a class="game-card sky" href="/games/hide"
+          ><div class="card-art hide">
+            <img
+              src="./assets/clawd/clawd-cat.png"
+              alt=""
+              width="180"
+              height="180"
+            />
+          </div>
+          <div class="card-info">
+            <h2>Clawdかくれんぼ</h2>
+            <span class="card-play" aria-hidden="true"
+              ><img
+                class="ui-icon"
+                data-icon="play"
+                src="./assets/icons/play.svg"
+                width="24"
+                height="24"
+                alt=""
+                aria-hidden="true"
+                draggable="false"
+            /></span></div
+        ></a>
+        <a class="game-card butter" href="/games/memory"
+          ><div class="card-art memory">
+            <img
+              src="./assets/clawd/clawd-panda.png"
+              alt=""
+              width="180"
+              height="180"
+            />
+          </div>
+          <div class="card-info">
+            <h2>Clawd神経衰弱</h2>
+            <span class="card-play" aria-hidden="true"
+              ><img
+                class="ui-icon"
+                data-icon="play"
+                src="./assets/icons/play.svg"
+                width="24"
+                height="24"
+                alt=""
+                aria-hidden="true"
+                draggable="false"
+            /></span></div
+        ></a>
+        <a class="game-card sage" href="/games/stack"
+          ><div class="card-art stack">
+            <img
+              src="./assets/clawd/clawd-dede.png"
+              alt=""
+              width="180"
+              height="180"
+            />
+          </div>
+          <div class="card-info">
+            <h2>Clawd積み</h2>
+            <span class="card-play" aria-hidden="true"
+              ><img
+                class="ui-icon"
+                data-icon="play"
+                src="./assets/icons/play.svg"
+                width="24"
+                height="24"
+                alt=""
+                aria-hidden="true"
+                draggable="false"
+            /></span></div
+        ></a>
+        <a class="game-card apricot" href="/games/launch"
+          ><div class="card-art launch">
+            <img
+              src="./assets/clawd/clawd-pinch.png"
+              alt=""
+              width="180"
+              height="180"
+            />
+          </div>
+          <div class="card-info">
+            <h2>Clawdのびーる</h2>
+            <span class="card-play" aria-hidden="true"
+              ><img
+                class="ui-icon"
+                data-icon="play"
+                src="./assets/icons/play.svg"
+                width="24"
+                height="24"
+                alt=""
+                aria-hidden="true"
+                draggable="false"
+            /></span></div
+        ></a>
+        <a class="game-card mint" href="/games/move"
+          ><div class="card-art move">
+            <img
+              src="./assets/clawd/clawd-gunyari.png"
+              alt=""
+              width="180"
+              height="180"
+            />
+          </div>
+          <div class="card-info">
+            <h2>Clawdお引っ越し</h2>
+            <span class="card-play" aria-hidden="true"
+              ><img
+                class="ui-icon"
+                data-icon="play"
+                src="./assets/icons/play.svg"
+                width="24"
+                height="24"
+                alt=""
+                aria-hidden="true"
+                draggable="false"
+            /></span></div
+        ></a>
+        <a class="game-card rose" href="/games/dance"
+          ><div class="card-art dance">
+            <img
+              src="./assets/clawd/clawd-dance.png"
+              alt=""
+              width="180"
+              height="180"
+            />
+          </div>
+          <div class="card-info">
+            <h2>Clawdダンス</h2>
+            <span class="card-play" aria-hidden="true"
+              ><img
+                class="ui-icon"
+                data-icon="play"
+                src="./assets/icons/play.svg"
+                width="24"
+                height="24"
+                alt=""
+                aria-hidden="true"
+                draggable="false"
+            /></span></div
+        ></a>
+      </nav>
+    </main>
+  </body>
 </html>

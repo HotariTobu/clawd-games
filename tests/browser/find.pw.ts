@@ -15,8 +15,8 @@ test(
     await start(page);
     const initialFacing = await page
       .locator(".find-resident .find-facing")
-      .evaluateAll((es) => es.map((e) => e.getAttribute("data-mirrored")));
-    assert(initialFacing.includes("true"));
+      .evaluateAll((es) => es.map((e) => getComputedStyle(e).transform));
+    assert(initialFacing.includes("matrix(-1, 0, 0, 1, 0, 0)"));
     const heldPositions = await page
       .locator(".find-resident")
       .evaluateAll((es) =>
@@ -70,7 +70,7 @@ test(
     assert.deepEqual(
       await page
         .locator(".find-resident .find-facing")
-        .evaluateAll((es) => es.map((e) => e.getAttribute("data-mirrored"))),
+        .evaluateAll((es) => es.map((e) => getComputedStyle(e).transform)),
       initialFacing,
     );
     assert(
@@ -108,10 +108,10 @@ test(
         assert.equal(
           await page
             .locator(".find-clue .find-facing")
-            .getAttribute("data-mirrored"),
+            .evaluate((element) => getComputedStyle(element).transform),
           await page
             .locator(`.find-resident[data-index="${target}"] .find-facing`)
-            .getAttribute("data-mirrored"),
+            .evaluate((element) => getComputedStyle(element).transform),
         );
         if (i === 0) {
           const wrong = residents.findIndex((source) => source !== clue);
@@ -164,5 +164,8 @@ test("広場はリセット後に前回の正解を引き継がない", async ({
   await start(page);
   await page.clock.runFor(1000);
   await expect(page.locator("#status")).toHaveText("1 / 10 · 間違い：0回");
-  assert.equal(await page.locator(".found").count(), 0);
+  await expect(page.locator(".find-resident:disabled")).toHaveCount(0);
+  await expect(
+    page.locator(".find-mark").filter({ visible: true }),
+  ).toHaveCount(0);
 });

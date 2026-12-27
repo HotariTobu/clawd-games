@@ -21,6 +21,11 @@ test(
     await page.clock.runFor(950);
     await expect(page.locator("#status")).toHaveText("2 / 10 · 間違い：0回");
     await restart(page, "touch");
+    await start(page, "touch");
+    await expect(page.locator("#status")).toHaveText("1 / 10 · 間違い：0回");
+    await expect(
+      page.locator(".find-mark").filter({ visible: true }),
+    ).toHaveCount(0);
   },
 );
 
@@ -37,6 +42,9 @@ test(
     await page.locator(`[data-box="${target}"]`).tap();
     await expect(page.locator(".hide-cue")).toHaveText("見つけた！");
     await restart(page, "touch");
+    await start(page, "touch");
+    await expect(page.locator("#status")).toHaveText("1 / 6 · 間違い：0回");
+    await expect(page.locator(".hide-cue")).toHaveText("この箱を覚えてね");
   },
 );
 
@@ -46,6 +54,13 @@ test("タップでカードをめくれる", { tag: "@touch" }, async ({ page })
   await page.locator('[data-index="0"]').tap();
   await expect(page.locator('[data-index="0"] img')).toBeVisible();
   await restart(page, "touch");
+  await start(page, "touch");
+  await expect(
+    page.getByRole("button", { name: /番：裏向きのカード$/ }),
+  ).toHaveCount(6);
+  await expect(page.locator("#status")).toHaveText(
+    "1 / 3 · 0 / 3組 · 手数：0回",
+  );
 });
 
 test(
@@ -63,6 +78,9 @@ test(
     await page.locator(`[data-direction="${second}"]`).tap();
     await expect(page.locator(".copy-turn")).toHaveText("ぴったり！");
     await restart(page, "touch");
+    await start(page, "touch");
+    await expect(page.locator("#status")).toHaveText("1 / 6");
+    await expect(page.locator(".copy-dot.done")).toHaveCount(0);
   },
 );
 
@@ -87,7 +105,9 @@ test(
         touchPoints: [{ x: x - 40, y }],
       });
       await page.clock.runFor(500);
-      expect((await held.boundingBox())!.x).toBeLessThan(box.x - 5);
+      await expect
+        .poll(async () => (await held.boundingBox())!.x)
+        .toBeLessThan(box.x - 5);
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchCancel",
         touchPoints: [],
@@ -112,6 +132,11 @@ test(
       await nextStackShape(page);
       await expect(held).toBeVisible();
       await restart(page, "touch");
+      await start(page, "touch");
+      await expect(page.locator("#status")).toHaveText(
+        "積んでいる：0体 · 落ちた：0体",
+      );
+      await expect(page.locator(".stack-piece")).toHaveCount(0);
     } finally {
       await cdp.detach();
     }
@@ -139,25 +164,52 @@ test(
           type: "touchMove",
           touchPoints: [{ x: cell.x + offset.x, y: cell.y + offset.y }],
         });
-        await expect(page.locator(".move-preview")).toHaveAttribute(
-          "data-valid",
-          "true",
-        );
+        await expect(page.locator(".move-preview")).toBeVisible();
+        await expect
+          .poll(async () => {
+            const preview = (await page
+              .locator(".move-preview")
+              .boundingBox())!;
+            return Math.max(
+              Math.abs(preview.x - cell.x),
+              Math.abs(preview.y - cell.y),
+            );
+          })
+          .toBeLessThan(1);
         await cdp.send("Input.dispatchTouchEvent", {
           type: end,
           touchPoints: [],
         });
-        await expect(piece).toHaveAttribute(
-          "data-placed",
-          String(end === "touchEnd"),
-        );
-        if (end === "touchCancel")
-          expect(await piece.boundingBox()).toEqual(before);
+        if (end === "touchCancel") {
+          await expect.poll(() => piece.boundingBox()).toEqual(before);
+          await expect(page.locator("#status")).toHaveText(
+            "1 / 3部屋 · 0 / 4体",
+          );
+        } else {
+          await expect(page.locator("#status")).toHaveText(
+            "1 / 3部屋 · 1 / 4体",
+          );
+          await expect
+            .poll(async () => {
+              const placed = (await piece.boundingBox())!;
+              return Math.max(
+                Math.abs(placed.x - cell.x),
+                Math.abs(placed.y - cell.y),
+              );
+            })
+            .toBeLessThan(1);
+        }
       }
       const placed = (await piece.boundingBox())!;
       expect(placed.x).toBeCloseTo(cell.x, 0);
       expect(placed.y).toBeCloseTo(cell.y, 0);
       await restart(page, "touch");
+      await start(page, "touch");
+      await expect(page.locator("#status")).toHaveText("1 / 3部屋 · 0 / 4体");
+      const fresh = page.getByRole("button", { name: /^1番のClawd/ });
+      await fresh.tap();
+      await page.getByRole("button", { name: "1列1行", exact: true }).tap();
+      await expect(page.locator("#status")).toHaveText("1 / 3部屋 · 1 / 4体");
     } finally {
       await cdp.detach();
     }

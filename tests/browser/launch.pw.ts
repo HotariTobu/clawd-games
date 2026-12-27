@@ -84,10 +84,8 @@ test("発射はつかんだ位置と引っ張った量を保ち、離すと飛�
     release,
     "release must not teleport back to the perch",
   );
-  await expect(page.locator(".launch-field")).toHaveAttribute(
-    "data-phase",
-    "flight",
-  );
+  await expect(page.locator(".launch-clawd")).toBeDisabled();
+  await expectImage(page, ".launch-clawd img", "clawd-gunyari");
   await page.clock.runFor(100);
   assert.notDeepEqual(
     await page.locator(".launch-clawd").evaluate((e) => ({
@@ -178,18 +176,14 @@ test(
     for (let i = 0; i < 15; i++) await page.keyboard.press("ArrowRight");
     for (let i = 0; i < 15; i++) await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Space");
-    await expect(page.locator(".launch-field")).toHaveAttribute(
-      "data-phase",
-      "flight",
-    );
+    await expect(page.locator(".launch-clawd")).toBeDisabled();
+    await expectImage(page, ".launch-clawd img", "clawd-gunyari");
     await expect(page.locator("#status")).toHaveText(
       "1 / 5 · 飛ばした回数：1回",
     );
     await page.clock.runFor(3500);
-    await expect(page.locator(".launch-field")).toHaveAttribute(
-      "data-phase",
-      "aim",
-    );
+    await expect(page.locator(".launch-clawd")).toBeEnabled();
+    await expectImage(page, ".launch-clawd img", "clawd");
     assert.deepEqual(
       await cushionGeometry(),
       firstCushion,
@@ -240,23 +234,38 @@ test(
           await page.keyboard.press(found[1] > 0 ? "ArrowUp" : "ArrowDown");
         await expect(page.locator(".launch-clawd")).toBeFocused();
         await page.keyboard.press("Space");
-        await expect(page.locator(".launch-field")).toHaveAttribute(
-          "data-phase",
-          "flight",
-        );
+        await expect(page.locator(".launch-clawd")).toBeDisabled();
+        await expectImage(page, ".launch-clawd img", "clawd-gunyari");
         await expect(page.locator("#board")).toBeFocused();
+        let previousFeet: number | undefined;
         for (let frame = 0; frame < 180; frame++) {
           await page.clock.runFor(1000 / 60);
+          const position = await page
+            .locator(".launch-clawd")
+            .evaluate((friend) => {
+              const rect = friend.getBoundingClientRect();
+              const cushion = document
+                .querySelector(".launch-cushion")!
+                .getBoundingClientRect();
+              return {
+                feet: rect.y + rect.height * 0.9,
+                top: cushion.y,
+                within:
+                  rect.x + rect.width / 2 > cushion.x &&
+                  rect.x + rect.width / 2 < cushion.right,
+              };
+            });
+          // A passing frame near the cushion is not a landing: the feet must stop on it.
           if (
-            (await page.locator(".launch-field").getAttribute("data-phase")) ===
-            "landed"
+            position.within &&
+            Math.abs(position.feet - position.top) < 0.05 &&
+            previousFeet === position.feet
           )
             break;
+          previousFeet = position.feet;
         }
-        await expect(page.locator(".launch-field")).toHaveAttribute(
-          "data-phase",
-          "landed",
-        );
+
+        await expectImage(page, ".launch-clawd img", "clawd-love");
         const friend = (await page.locator(".launch-clawd").boundingBox())!;
         const cushion = (await page.locator(".launch-cushion").boundingBox())!;
         expect(friend.x + friend.width / 2).toBeGreaterThan(cushion.x);
@@ -274,10 +283,10 @@ test(
     );
     await completed(page, async () => {
       await activate(page, ".launch-clawd");
-      await expect(page.locator(".launch-field")).toHaveAttribute(
-        "data-phase",
-        "flight",
+      await expect(page.locator("#status")).toHaveText(
+        "1 / 5 · 飛ばした回数：1回",
       );
+      await expectImage(page, ".launch-clawd img", "clawd-gunyari");
     });
     assert.notDeepEqual(
       await cushionGeometry(),

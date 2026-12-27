@@ -7,6 +7,8 @@ import {
   start,
 } from "./harness";
 import { shapes } from "../../src/games/stack/shapes";
+import { readFile } from "node:fs/promises";
+import { projectPath } from "../../scripts/lib/paths";
 import { expect } from "@playwright/test";
 import { seededRandom } from "../helpers/random";
 import { expectFits } from "./layout";
@@ -29,9 +31,15 @@ test(
     await nextStackShape(page);
     await expect(page.locator("body")).toHaveAttribute("data-cycle", "playing");
     await activate(page, "#restart");
+    await start(page);
     await expect(page.locator("#status")).toHaveText(
       "積んでいる：0体 · 落ちた：0体",
     );
+    await expect(page.locator(".stack-piece")).toHaveCount(0);
+    await activate(page, ".stack-held");
+    await expect(page.locator(".stack-held")).toBeHidden();
+    await nextStackShape(page);
+    await expect(page.locator("#status")).toContainText("積んでいる：1体");
   },
 );
 
@@ -44,12 +52,98 @@ test(
     await restart(page);
     await start(page);
     const seen = new Set<string>();
+    const reflections = new Set<boolean>();
+    const sourceImages = Object.fromEntries(
+      await Promise.all(
+        shapes.map(async (shape) => [
+          shape.image,
+          `data:image/png;base64,${(await readFile(projectPath(`src/assets/clawd/${shape.image}.png`))).toString("base64")}`,
+        ]),
+      ),
+    );
+    const boardWidth = (await page.locator("#board").boundingBox())!.width;
     for (let i = 0; i < shapes.length; i++) {
       await test.step(`積み上げ ${i + 1} / ${shapes.length}`, async () => {
         const held = page.locator(".stack-held");
         await expectFits(page, ".stack-held, .stack-next-wrap");
-        seen.add((await held.getAttribute("data-image"))!);
+        const name = (await held.getAttribute("data-image"))!;
+        seen.add(name);
+        const shape = shapes.find((shape) => shape.image === name)!;
+        expect(
+          shape,
+          "Each held illustration must be in the published set",
+        ).toBeDefined();
+        const mirrored = await held.locator("canvas").evaluate(
+          async (canvas: HTMLCanvasElement, { source, crop }) => {
+            const image = new Image();
+            image.src = source;
+            await image.decode();
+            const [left, top, right, bottom] = crop;
+            if (canvas.width !== right - left || canvas.height !== bottom - top)
+              return null;
+            const pixels = canvas
+              .getContext("2d")!
+              .getImageData(0, 0, canvas.width, canvas.height).data;
+            for (const mirrored of [false, true]) {
+              const expected = document.createElement("canvas");
+              expected.width = canvas.width;
+              expected.height = canvas.height;
+              const context = expected.getContext("2d")!;
+              // Read the source crop independently; reflect the comparison coordinates.
+              context.drawImage(
+                image,
+                left,
+                top,
+                expected.width,
+                expected.height,
+                0,
+                0,
+                expected.width,
+                expected.height,
+              );
+              const reference = context.getImageData(
+                0,
+                0,
+                expected.width,
+                expected.height,
+              ).data;
+              let equal = true;
+              for (let y = 0; y < canvas.height && equal; y++)
+                for (let x = 0; x < canvas.width && equal; x++) {
+                  const actual = (y * canvas.width + x) * 4;
+                  const index =
+                    (y * canvas.width + (mirrored ? canvas.width - x - 1 : x)) *
+                    4;
+                  for (let channel = 0; channel < 4; channel++)
+                    if (
+                      pixels[actual + channel] !== reference[index + channel]
+                    ) {
+                      equal = false;
+                      break;
+                    }
+                }
+              if (equal) return mirrored;
+            }
+            return null;
+          },
+          { source: sourceImages[name], crop: shape.crop },
+        );
+        expect(
+          mirrored,
+          "Canvas must show the declared source illustration, cropped and optionally reflected",
+        ).not.toBeNull();
+        reflections.add(mirrored!);
         const before = (await held.boundingBox())!;
+        expect(
+          before.width / ((shape.width * boardWidth) / 400),
+        ).toBeGreaterThanOrEqual(0.8 - 0.001);
+        expect(
+          before.width / ((shape.width * boardWidth) / 400),
+        ).toBeLessThanOrEqual(1.2 + 0.001);
+        expect(before.height / before.width).toBeCloseTo(
+          shape.height / shape.width,
+          2,
+        );
         expect(
           await held.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
             const data = canvas
@@ -88,6 +182,7 @@ test(
       });
     }
     expect([...seen].sort()).toEqual(shapes.map((shape) => shape.image).sort());
+    expect([...reflections].sort()).toEqual([false, true]);
   },
 );
 
@@ -104,15 +199,16 @@ test(
       before.y + before.height / 2,
     );
     await page.mouse.down();
-    await expect(held).toHaveClass(/(?:^|\s)held(?:\s|$)/);
+    await expect(held).toBeVisible();
     await page.mouse.move(
       field.x + field.width * 0.15,
       before.y + before.height / 2,
       { steps: 5 },
     );
     await page.clock.runFor(500);
-    const moved = (await held.boundingBox())!;
-    expect(moved.x).toBeLessThan(before.x - field.width * 0.1);
+    await expect
+      .poll(async () => (await held.boundingBox())!.x)
+      .toBeLessThan(before.x - field.width * 0.1);
     await page.mouse.up();
     await expect(held).toBeHidden();
     await nextStackShape(page);

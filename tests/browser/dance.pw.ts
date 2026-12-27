@@ -31,7 +31,7 @@ test(
           await expect(
             page.locator(`[data-direction="${direction}"]`),
           ).toHaveClass(/demonstrated/);
-          assert.equal(await page.locator(".copy-dot.current").count(), 1);
+          await expect(page.locator(".copy-dot.current")).toHaveCount(1);
           await page.clock.runFor(850);
         }
         await expect(page.locator(".copy-turn")).toHaveText("まねしてね");
@@ -44,15 +44,14 @@ test(
           await expect(page.locator(".copy-turn")).toHaveText(
             "もう一度見てみよう",
           );
-          await expect(page.locator("#board")).toHaveAttribute(
-            "data-phase",
-            "retry",
-          );
+          await expect(
+            page.getByRole("button", { name: "左", exact: true }),
+          ).toBeDisabled();
           await page.clock.runFor(3400);
-          await expect(page.locator("#board")).toHaveAttribute(
-            "data-phase",
-            "input",
-          );
+          await expect(
+            page.getByRole("button", { name: "左", exact: true }),
+          ).toBeEnabled();
+          await expect(page.locator(".copy-turn")).toHaveText("まねしてね");
           await activate(page, "#replay");
           await expect(page.locator("#board")).toBeFocused();
           await page.clock.runFor(2500);
@@ -74,8 +73,7 @@ test(
           );
         }
         await expect(page.locator(".copy-turn")).toHaveText("ぴったり！");
-        assert.equal(
-          await page.locator(".copy-dot.done").count(),
+        await expect(page.locator(".copy-dot.done")).toHaveCount(
           sequence.length,
         );
         await page.clock.runFor(800);
@@ -86,6 +84,8 @@ test(
     );
     expect([...directions].sort()).toEqual(["left", "right", "up"]);
     await completed(page, async () => {
+      await expect(page.locator("#status")).toHaveText("1 / 6");
+      await expect(page.locator(".copy-dot.done")).toHaveCount(0);
       await page.clock.runFor(700);
       const direction = await page
         .locator(".teacher")
@@ -107,7 +107,7 @@ test("ダンスは入力方式を切り替えても操作とフォーカス表�
   await page.locator("#restart").focus();
   await expect(page.locator("#restart")).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator("#board")).toHaveAttribute("data-phase", "input");
+  await expect(page.locator(".copy-turn")).toHaveText("まねしてね");
   await expect(page.locator(".copy-dot.done")).toHaveCount(0);
   await page.locator(`[data-direction="${direction}"]`).click();
   await expect(page.locator(".copy-dot.done")).toHaveCount(1);

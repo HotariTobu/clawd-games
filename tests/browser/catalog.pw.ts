@@ -60,7 +60,7 @@ test.describe("JavaScriptなしの一覧", () => {
         games.map((game) => `${baseURL}/games/${game.id}/`).sort(),
       );
       await page.locator(`a.game-card[href$="/games/find/"]`).click();
-      assert(page.url().endsWith(`/games/find/`));
+      await expect(page).toHaveURL(`${baseURL}/games/find/`);
     },
   );
 });

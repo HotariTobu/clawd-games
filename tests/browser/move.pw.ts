@@ -113,13 +113,22 @@ test(
     );
     await completed(page, async () => {
       const piece = page.locator('[data-piece="0"]');
-      const before = await piece.getAttribute("data-rotated");
+      await expect(page.locator("#status")).toHaveText("1 / 3部屋 · 0 / 4体");
+      const before = (await piece.boundingBox())!;
       await activate(page, '[data-piece="0"]');
       await activate(page, ".rotation-zone");
-      await expect(piece).toHaveAttribute(
-        "data-rotated",
-        String(before !== "true"),
-      );
+      await expect
+        .poll(async () => {
+          const after = (await piece.boundingBox())!;
+          return Math.max(
+            Math.abs(after.width - before.height),
+            Math.abs(after.height - before.width),
+          );
+        })
+        .toBeLessThan(1);
+      await activate(page, '[data-piece="0"]');
+      await activate(page, '[data-cell="0"]');
+      await expect(page.locator("#status")).toHaveText("1 / 3部屋 · 1 / 4体");
     });
   },
 );
@@ -131,7 +140,6 @@ test(
     await open(page, "move");
     const piece = page.locator('[data-piece="0"]');
     const cell = page.locator('[data-cell="0"]');
-    const rotation = await piece.getAttribute("data-rotated");
     const grab = (await piece.boundingBox())!;
     const target = (await cell.boundingBox())!;
     const offset = { x: grab.width * 0.3, y: grab.height * 0.3 };
@@ -140,12 +148,18 @@ test(
     await page.mouse.move(target.x + offset.x, target.y + offset.y, {
       steps: 5,
     });
-    await expect(page.locator(".move-preview")).toHaveAttribute(
-      "data-valid",
-      "true",
-    );
+    await expect(page.locator(".move-preview")).toBeVisible();
+    await expect
+      .poll(async () => {
+        const preview = (await page.locator(".move-preview").boundingBox())!;
+        return Math.max(
+          Math.abs(preview.x - target.x),
+          Math.abs(preview.y - target.y),
+        );
+      })
+      .toBeLessThan(1);
     await page.mouse.up();
-    await expect(piece).toHaveAttribute("data-placed", "true");
+    await expect(page.locator("#status")).toHaveText("1 / 3部屋 · 1 / 4体");
     const placed = (await piece.boundingBox())!;
     expect(Math.abs(placed.x - target.x)).toBeLessThan(1);
     expect(Math.abs(placed.y - target.y)).toBeLessThan(1);
@@ -156,13 +170,19 @@ test(
       steps: 5,
     });
     await page.mouse.up();
-    await expect(piece).toHaveAttribute(
-      "data-rotated",
-      String(rotation !== "true"),
-    );
+    await expect(page.locator("#status")).toHaveText("1 / 3部屋 · 0 / 4体");
+    await expect
+      .poll(async () => {
+        const rotated = (await piece.boundingBox())!;
+        return Math.max(
+          Math.abs(rotated.width - placed.height),
+          Math.abs(rotated.height - placed.width),
+        );
+      })
+      .toBeLessThan(1);
     const rotated = (await piece.boundingBox())!;
     expect(rotated.width).toBeCloseTo(placed.height, 0);
     expect(rotated.height).toBeCloseTo(placed.width, 0);
-    await expect(piece).toHaveAttribute("data-placed", "false");
+    await expect(page.locator(".move-preview")).toBeHidden();
   },
 );

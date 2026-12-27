@@ -48,3 +48,15 @@ test("横移動しなければ初期状態から揺れない", () => {
   expect(swing.vx).toBe(0);
   expect(swing.angularVelocity).toBe(0);
 });
+
+test("振り子の位置と速度は既知の角度・角速度から決まる", () => {
+  const swing = new Swing();
+  swing.pivot = 220;
+  swing.pivotVelocity = 12;
+  swing.angle = Math.PI / 6;
+  swing.angularVelocity = 0.5;
+  expect(swing.x).toBeCloseTo(244);
+  expect(swing.y).toBeCloseTo(24 * Math.sqrt(3));
+  expect(swing.vx).toBeCloseTo(12 + 12 * Math.sqrt(3));
+  expect(swing.vy).toBeCloseTo(-12);
+});

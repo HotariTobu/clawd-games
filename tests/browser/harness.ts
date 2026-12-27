@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { test as baseTest } from "../fixtures";
 import { expectFits } from "./layout";
 import { readFile } from "node:fs/promises";
@@ -63,9 +63,7 @@ export async function gamePage(page: Page, slug: GameId, realTime = false) {
       await page.goto(
         `${process.env.CLAWD_TEST_ORIGIN}/clawd-games/games/${slug}/`,
       );
-      await expect(page.locator("body")).toHaveAttribute("data-cycle", "ready");
-      await expect(page.locator("#status")).toBeHidden();
-      await expect(page.locator("#controls")).toBeHidden();
+      await expectReady(page);
       await expectFits(
         page,
         ".game-header a, .game-header button, .cycle-start",
@@ -76,66 +74,104 @@ export async function gamePage(page: Page, slug: GameId, realTime = false) {
   return page;
 }
 
-export async function press(target: Page, selector: string, input: Input) {
-  return test.step(`${input} ${selector}`, async () => {
-    if (input === "touch") await target.locator(selector).tap();
-    else if (input === "mouse") await target.locator(selector).click();
+function control(page: Page, target: string | Locator): Locator {
+  if (typeof target !== "string") return target;
+  const names: Record<string, string> = {
+    ".cycle-start": "スタート",
+    "#restart": "はじめから",
+    ".cycle-actions button": "もう一度",
+    "#retry": "やり直す",
+    "#replay": "お手本をもう一度",
+  };
+  if (names[target])
+    return page.getByRole("button", { name: names[target], exact: true });
+  if (target === ".game-header a")
+    return page.getByRole("link", { name: "ゲーム一覧へ", exact: true });
+  return page.locator(target);
+}
+
+export async function press(
+  page: Page,
+  target: string | Locator,
+  input: Input,
+) {
+  const locator = control(page, target);
+  return test.step(`${input} ${locator}`, async () => {
+    if (input === "touch") await locator.tap();
+    else if (input === "mouse") await locator.click();
     else {
+      await expect(locator).toBeVisible();
       for (let i = 0; i < 100; i++) {
         if (
-          await target
-            .locator(selector)
-            .evaluate((e) => e === document.activeElement)
+          await locator.evaluate(
+            (element) => element === document.activeElement,
+          )
         ) {
-          await target.keyboard.press("Enter");
+          await expect(locator).toBeFocused();
+          await page.keyboard.press("Enter");
           return;
         }
-        await target.keyboard.press("Tab");
+        await page.keyboard.press("Tab");
       }
-      throw new Error(`Unreachable keyboard target: ${selector}`);
+      throw new Error(`Unreachable keyboard target: ${locator}`);
     }
   });
 }
-export async function start(target: Page, input: Input = "keyboard") {
-  await expect(target.locator("body")).toHaveAttribute("data-cycle", "ready");
-  await expect(target.locator(".cycle-start")).toBeVisible();
-  await expect(target.locator(".cycle-overlay > :visible")).toHaveCount(1);
-  await expect(target.locator(".cycle-overlay > :visible")).toHaveClass(
-    "cycle-start",
-  );
-  await press(target, ".cycle-start", input);
-  await expect(target.locator("body")).toHaveAttribute("data-cycle", "playing");
-  await expect(target.locator(".cycle-overlay")).toBeHidden();
-  if (await target.locator("#status").textContent()) {
-    await expect(target.locator("#status")).toBeVisible();
-    await expectFits(target, "#status");
+
+export async function expectReady(page: Page) {
+  const dialog = page.getByRole("dialog", { name: "スタート", exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "スタート", exact: true }),
+  ).toBeVisible();
+  await expect(dialog.getByRole("button")).toHaveCount(1);
+  await expect(
+    page.getByRole("dialog", { name: "結果", exact: true }),
+  ).toBeHidden();
+  await expect(page.locator("#board")).toHaveJSProperty("inert", true);
+  await expect(page.locator("#controls")).toHaveJSProperty("inert", true);
+  await expect(page.locator("#status")).toBeHidden();
+  await expect(page.locator("#controls")).toBeHidden();
+  await expect(page.locator("body")).toHaveAttribute("data-cycle", "ready");
+}
+
+export async function start(page: Page, input: Input = "keyboard") {
+  await expectReady(page);
+  await press(page, ".cycle-start", input);
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.locator("#board")).toHaveJSProperty("inert", false);
+  await expect(page.locator("#controls")).toHaveJSProperty("inert", false);
+  if (await page.locator("#status").textContent()) {
+    await expect(page.locator("#status")).toBeVisible();
+    await expectFits(page, "#status");
   }
   await expectFits(
-    target,
+    page,
     "#board, #controls button, .rotation-zone, #board button, .copy-dancer, .find-clue, .launch-cushion, .stack-next-wrap",
   );
-  expect(
-    await target.evaluate(() => ({
-      width: document.documentElement.scrollWidth,
-      height: document.documentElement.scrollHeight,
-    })),
-  ).toEqual(target.viewportSize());
+  await expect
+    .poll(() =>
+      page.evaluate(() => ({
+        width: document.documentElement.scrollWidth,
+        height: document.documentElement.scrollHeight,
+      })),
+    )
+    .toEqual(page.viewportSize());
 }
-export async function restart(target: Page, input: Input = "keyboard") {
-  await press(target, "#restart", input);
-  await expect(target.locator("body")).toHaveAttribute("data-cycle", "ready");
-  await expectFits(target, ".cycle-start");
-  await expect(target.locator("#board")).toHaveAttribute("inert", "");
-  await expect(target.locator("#status")).toBeHidden();
-  await expect(target.locator("#controls")).toBeHidden();
+export async function restart(page: Page, input: Input = "keyboard") {
+  await press(page, "#restart", input);
+  await expectReady(page);
+  await expectFits(page, ".cycle-start");
 }
 export async function expectImage(
   target: Page,
   selector: string,
-  name: string,
+  name: string | readonly string[],
 ) {
-  const expected = Buffer.from(
-    await readFile(projectPath(`src/assets/clawd/${name}.png`)),
+  const expected = await Promise.all(
+    (typeof name === "string" ? [name] : name).map((file) =>
+      readFile(projectPath(`src/assets/clawd/${file}.png`)),
+    ),
   );
   await expect(target.locator(selector)).toBeVisible();
   await target
@@ -148,7 +184,8 @@ export async function expectImage(
       const response = await target.request.get(
         new URL(source, target.url()).href,
       );
-      return (await response.body()).equals(expected);
+      const actual = await response.body();
+      return expected.some((bytes) => actual.equals(bytes));
     })
     .toBe(true);
 }
@@ -172,7 +209,12 @@ export async function nextStackShape(page: Page) {
   await expect(page.locator(".stack-held")).toBeVisible();
 }
 export async function completed(page: Page, playAgain: () => Promise<void>) {
-  await expect(page.locator("body")).toHaveAttribute("data-cycle", "result");
+  await expect(
+    page.getByRole("dialog", { name: "結果", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "クリア", exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "もう一度", exact: true }),
   ).toBeFocused();
@@ -186,7 +228,7 @@ export async function completed(page: Page, playAgain: () => Promise<void>) {
   await expect(page.locator("#status")).toBeHidden();
   await expect(page.locator("#controls")).toBeHidden();
   await press(page, ".cycle-actions button", "keyboard");
-  await expect(page.locator("body")).toHaveAttribute("data-cycle", "playing");
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.locator("#board")).toBeFocused();
   await playAgain();
   await activate(page, "#restart");
