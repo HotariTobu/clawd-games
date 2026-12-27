@@ -147,7 +147,7 @@ test(
   "お引っ越しはタッチドラッグをキャンセルしてから部屋へ配置できる",
   { tag: "@touch" },
   async ({ page }) => {
-    await gamePage(page, "move");
+    await gamePage(page, "move", true);
     await start(page, "touch");
     const piece = page.locator('[data-piece="0"]');
     const before = (await piece.boundingBox())!;
