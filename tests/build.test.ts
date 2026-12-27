@@ -1,11 +1,20 @@
 import { expect, test } from "bun:test";
 import { runBrowser } from "./helpers/browser";
 import { join } from "node:path";
+import { rm } from "node:fs/promises";
 import { games } from "../src/shared/catalog";
 import { withProject } from "./helpers/project";
 
-test("ビルドはソースを変えず、古い成果物を除いてページ情報を更新する", async () => {
+test("生成し直した素材で公開パスの全ゲームが動き、ビルドはソースを変えずにページ情報を更新する", async () => {
   await withProject(async (directory, run) => {
+    for (const [output, script] of [
+      ["src/games/stack/outlines.ts", "generate-stack-outlines.ts"],
+      ["src/games/find/silhouettes.ts", "generate-find-silhouettes.ts"],
+      ["src/assets/social/cover.png", "generate-cover.ts"],
+    ]) {
+      await rm(join(directory, output));
+      await run(script);
+    }
     const pages = [
       "index.html",
       ...games.map((game) => `games/${game.id}/index.html`),
@@ -34,6 +43,10 @@ test("ビルドはソースを変えず、古い成果物を除いてページ�
       );
       const html = await Bun.file(join(directory, "dist", pages[i])).text();
       const publicPath = pages[i].replace(/index\.html$/, "");
+      expect(html).toMatch(/<title>[^<]+<\/title>/);
+      expect(html).toContain(
+        'name="twitter:card" content="summary_large_image"',
+      );
       expect(html).toContain(
         `rel="canonical" href="https://build.example/clawd-games/${publicPath}"`,
       );
@@ -43,6 +56,12 @@ test("ビルドはソースを変えず、古い成果物を除いてページ�
       );
       expect(html).not.toContain("stale title");
     }
+    const png = Buffer.from(
+      await Bun.file(
+        join(directory, "dist/assets/social/cover.png"),
+      ).arrayBuffer(),
+    );
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
     const builtHome = await Bun.file(
       join(directory, "dist", "index.html"),
     ).text();

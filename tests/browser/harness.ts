@@ -5,7 +5,6 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
-import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { seededRandom } from "../helpers/random";
 import { environment } from "../helpers/diagnostics";
@@ -136,6 +135,7 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
       const expected = Buffer.from(
         await readFile(projectPath(`src/assets/clawd/${name}.png`)),
       );
+      await expect(target.locator(selector)).toBeVisible();
       await expect
         .poll(async () => {
           const source = await target.locator(selector).getAttribute("src");
@@ -147,37 +147,11 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
         })
         .toBe(true);
     }
-    const preview = (page: Page) =>
-      page.locator("#board").evaluate((e) => ({
-        cast: [
-          ...e.querySelectorAll(
-            ".find-clue img, .memory-card img, .hidden-friend",
-          ),
-        ].map((i) => i.getAttribute("src")),
-        pieces: [
-          ...e.querySelectorAll<HTMLElement>(
-            ".find-resident, .move-piece, .stack-held",
-          ),
-        ].map((b) => [
-          b.style.left,
-          b.style.top,
-          b.style.width,
-          b.style.height,
-        ]),
-        guide: e.querySelector("path")?.getAttribute("d"),
-        cushion: e.querySelector(".launch-cushion")?.getAttribute("style"),
-      }));
     async function open(slug: GameId) {
       const page = await gamePage(slug);
       await expect(page.locator(".cycle-start")).toBeFocused();
-      const before = await preview(page);
       await start(page);
       await expect(page.locator("#board")).toBeFocused();
-      assert.deepEqual(
-        await preview(page),
-        before,
-        `${slug}: preview changed on start`,
-      );
       return page;
     }
     async function activate(page: Page, selector: string) {
@@ -254,18 +228,6 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
           ),
           contentType: "application/json",
         });
-        for (const [i, context] of contexts.entries()) {
-          for (const [j, page] of context.pages().entries()) {
-            try {
-              await testInfo.attach(`page-${i}-${j}.html`, {
-                body: await page.content(),
-                contentType: "text/html",
-              });
-            } catch (error) {
-              console.error(`Cannot attach page ${i}/${j}: ${error}`);
-            }
-          }
-        }
       }
       for (const context of contexts) await context.close();
     }

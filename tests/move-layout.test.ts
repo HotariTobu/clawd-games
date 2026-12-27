@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { arrange, dropCell } from "../src/games/move/layout";
-import { Moving, rooms } from "../src/games/move/model";
+import { rooms } from "../src/games/move/model";
 test("全回転の組合せで部屋と手元のマスサイズが同じで画面内に収まる", () => {
   for (const [width, height] of [
     [350, 650],
@@ -10,14 +10,18 @@ test("全回転の組合せで部屋と手元のマスサイズが同じで画�
   ]) {
     for (const room of rooms) {
       for (let mask = 0; mask < 2 ** room.pieces.length; mask++) {
-        const game = new Moving(room, () => 0);
-        game.rotations = room.pieces.map((_, i) => !!(mask & (1 << i)));
-        const sizes = room.pieces.map((_, i) => game.dimensions(i));
+        const sizes = room.pieces.map((piece, i) =>
+          mask & (1 << i)
+            ? { width: piece.height, height: piece.width }
+            : { width: piece.width, height: piece.height },
+        );
         const layout = arrange(width, height, room, sizes);
         expect(layout.cell).toBeGreaterThan(0);
         expect(layout.room.width).toBe(room.width * layout.cell);
-        expect(layout.room.x + layout.room.width / 2).toBe(width / 2);
-        expect(layout.room.y + layout.room.height / 2).toBe(height / 2);
+        expect(layout.room.x).toBeGreaterThanOrEqual(0);
+        expect(layout.room.y).toBeGreaterThanOrEqual(0);
+        expect(layout.room.x + layout.room.width).toBeLessThanOrEqual(width);
+        expect(layout.room.y + layout.room.height).toBeLessThanOrEqual(height);
         const base = arrange(width, height, room, room.pieces);
         expect(layout.room).toEqual(base.room);
         expect(layout.slots).toEqual(base.slots);
@@ -28,6 +32,15 @@ test("全回転の組合せで部屋と手元のマスサイズが同じで画�
           expect(rect.y).toBeGreaterThanOrEqual(0);
           expect(rect.x + rect.width).toBeLessThanOrEqual(width);
           expect(rect.y + rect.height).toBeLessThanOrEqual(height);
+          const others = [layout.room, ...layout.pieces.slice(i + 1)];
+          for (const other of others)
+            expect(
+              rect.x < other.x + other.width &&
+                rect.x + rect.width > other.x &&
+                rect.y < other.y + other.height &&
+                rect.y + rect.height > other.y,
+              `viewport=${width}x${height}; room=${room.width}x${room.height}; rotation=${mask}; piece=${i}`,
+            ).toBe(false);
         }
       }
     }

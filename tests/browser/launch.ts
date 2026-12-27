@@ -1,3 +1,9 @@
+import {
+  velocity,
+  launchPoint,
+  trajectory,
+  landed,
+} from "../../src/games/launch/model";
 import { seededRandom } from "../helpers/random";
 import { expect } from "@playwright/test";
 import assert from "node:assert/strict";
@@ -195,23 +201,21 @@ export const launchCourse: BrowserScenario = async ({
     let found: [number, number] | undefined;
     for (let dx = -15; dx <= 15 && !found; dx++)
       for (let dy = -15; dy <= 15; dy++) {
-        const x = Math.max(-0.18, Math.min(0, dx * 0.012)),
-          y = Math.max(0, Math.min(0.18, dy * 0.012));
-        const length = Math.hypot(x, y),
-          scale = length ? Math.min(1, 0.19 / length) : 1;
-        const vx = -x * scale * 4.8,
-          vy = -y * scale * 4.8,
-          disc = vy * vy + 2 * 0.82 * (cy - (0.69 + y * scale));
-        if (
-          disc >= 0 &&
-          Math.abs(
-            0.19 + x * scale + vx * ((-vy + Math.sqrt(disc)) / 0.82) - cx,
-          ) <
-            cw / 2 - 0.03
-        ) {
-          found = [dx, dy];
-          break;
+        const pull = { x: dx * 0.012, y: dy * 0.012 };
+        if (pull.x > 0 || pull.y < 0) continue;
+        const speed = velocity(pull),
+          start = launchPoint(pull);
+        let previous = start;
+        for (let frame = 1; frame <= 180; frame++) {
+          const current = trajectory(speed, frame / 60, start);
+          // Choose the central half of the cushion, not a marginal edge hit.
+          if (landed(previous, current, { x: cx, y: cy, width: cw / 2 })) {
+            found = [dx, dy];
+            break;
+          }
+          previous = current;
         }
+        if (found) break;
       }
     assert(found);
     for (let i = 0; i < 100; i++) {
@@ -227,9 +231,32 @@ export const launchCourse: BrowserScenario = async ({
       await page.keyboard.press(found[0] > 0 ? "ArrowRight" : "ArrowLeft");
     for (let i = 0; i < Math.abs(found[1]); i++)
       await page.keyboard.press(found[1] > 0 ? "ArrowUp" : "ArrowDown");
+    await expect(page.locator(".launch-clawd")).toBeFocused();
     await page.keyboard.press("Space");
+    await expect(page.locator(".launch-field")).toHaveAttribute(
+      "data-phase",
+      "flight",
+    );
     await expect(page.locator("#board")).toBeFocused();
-    await page.clock.runFor(3500);
+    for (let frame = 0; frame < 180; frame++) {
+      await page.clock.runFor(1000 / 60);
+      if (
+        (await page.locator(".launch-field").getAttribute("data-phase")) ===
+        "landed"
+      )
+        break;
+    }
+    await expect(page.locator(".launch-field")).toHaveAttribute(
+      "data-phase",
+      "landed",
+    );
+    const friend = (await page.locator(".launch-clawd").boundingBox())!;
+    const cushion = (await page.locator(".launch-cushion").boundingBox())!;
+    expect(friend.x + friend.width / 2).toBeGreaterThan(cushion.x);
+    expect(friend.x + friend.width / 2).toBeLessThan(cushion.x + cushion.width);
+    // The sprite's feet anchor is 90% down its button (translateY(-90%)).
+    expect(friend.y + friend.height * 0.9).toBeCloseTo(cushion.y, 0);
+    await page.clock.runFor(1000);
   }
   assert(new Set(cushionRounds.map((c) => JSON.stringify(c))).size > 1);
   await expect(page.locator(".cycle-result output")).toHaveText(

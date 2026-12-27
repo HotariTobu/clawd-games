@@ -62,19 +62,7 @@ export const viewports = [
           const deck = await page
             .locator(".memory-card:not([hidden]) img")
             .evaluateAll((es) => es.map((e) => e.getAttribute("src")));
-          assert(
-            await page.locator(".memory-grid").evaluate((e) => {
-              const r = e.getBoundingClientRect(),
-                board = e.closest("#board")!.getBoundingClientRect();
-              return (
-                r.left >= board.left - 1 &&
-                r.right <= board.right + 1 &&
-                r.top >= board.top - 1 &&
-                r.bottom <= board.bottom + 1
-              );
-            }),
-            `memory round ${round} overflows ${width}x${height}`,
-          );
+          await expectFits(page, ".memory-grid, .memory-card:not([hidden])");
           for (const name of new Set(deck)) {
             for (const i of deck.flatMap((value, i) =>
               value === name ? [i] : [],

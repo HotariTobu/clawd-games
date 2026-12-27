@@ -1,5 +1,5 @@
+import { shapes } from "../../src/games/stack/shapes";
 import { expect } from "@playwright/test";
-import assert from "node:assert/strict";
 import type { BrowserScenario } from "./harness";
 
 export const stack: BrowserScenario = async (suite) => {
@@ -31,8 +31,8 @@ export const stackShapes: BrowserScenario = async ({
 }) => {
   const page = await open("stack");
   const seen = new Set<string>();
-  for (let i = 0; i < 10; i++) {
-    step(`stack: shape ${i + 1}/10`);
+  for (let i = 0; i < shapes.length; i++) {
+    step(`stack: shape ${i + 1}/${shapes.length}`);
     const held = page.locator(".stack-held");
     await expect(held).toBeVisible();
     seen.add((await held.getAttribute("data-image"))!);
@@ -40,7 +40,7 @@ export const stackShapes: BrowserScenario = async ({
     await nextStackShape(page);
     await expect(page.locator("body")).toHaveAttribute("data-cycle", "playing");
   }
-  assert.equal(seen.size, 10);
+  expect([...seen].sort()).toEqual(shapes.map((shape) => shape.image).sort());
 };
 
 export const stackDrag: BrowserScenario = async ({ open, nextStackShape }) => {

@@ -41,13 +41,26 @@ export const memory: BrowserScenario = async (suite) => {
       if (pick.length < 2) pick = indices.slice(0, 2);
       for (const i of pick) {
         await activate(page, `[data-index="${i}"]`);
+        await expect(page.locator(`[data-index="${i}"] img`)).toBeVisible();
         known.set(
           i,
           (await page.locator(`[data-index="${i}"] img`).getAttribute("src"))!,
         );
       }
+      assert.equal(pick.length, 2, "A turn must reveal two available cards");
+      const matched = known.get(pick[0]) === known.get(pick[1]);
+      if (matched) {
+        for (const i of pick)
+          await expect(page.locator(`[data-index="${i}"]`)).toBeDisabled();
+      }
       totalTurns++;
       await page.clock.runFor(1000);
+      if (!matched) {
+        for (const i of pick) {
+          await expect(page.locator(`[data-index="${i}"] img`)).toBeHidden();
+          await expect(page.locator(`[data-index="${i}"]`)).toBeEnabled();
+        }
+      }
     }
   }
   await expect(page.locator(".cycle-result output")).toHaveText(

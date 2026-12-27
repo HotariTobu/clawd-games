@@ -8,9 +8,9 @@ export const hide: BrowserScenario = async (suite) => {
   const friends = new Set<string>();
   for (let i = 0; i < 6; i++) {
     suite.step(`hide: round ${i + 1}/6`);
-    friends.add(
-      (await page.locator(".hidden-friend").first().getAttribute("src"))!,
-    );
+    const revealed = page.locator(".hide-box.revealed .hidden-friend");
+    await expect(revealed).toBeVisible();
+    friends.add((await revealed.getAttribute("src"))!);
     if (i === 0) {
       const correct = await page
         .locator(".hide-box.revealed")

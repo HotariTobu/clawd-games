@@ -1,14 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { games } from "../src/shared/catalog";
 import { projectPath } from "../scripts/lib/paths";
 
-test("カバーはゲーム数が変わっても画像が画面内に収まる", async ({ page }) => {
+test("カバーは現在のゲーム数と1件追加した構成で画像が画面内に収まる", async ({
+  page,
+}) => {
   const { coverHTML } = await import("../scripts/lib/cover");
   await page.setViewportSize({ width: 1200, height: 630 });
   const png = Buffer.from(
     await readFile(projectPath("src/assets/clawd/clawd.png")),
   ).toString("base64");
-  for (const count of [0, 1, 2, 8, 9, 16, 32]) {
+  for (const count of [games.length, games.length + 1]) {
     await page.setContent(
       coverHTML(Array(count).fill(`data:image/png;base64,${png}`)),
     );

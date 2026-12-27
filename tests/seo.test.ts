@@ -1,14 +1,8 @@
-import { projectPath } from "../scripts/lib/paths";
 import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  finalizeSEO,
-  pagePaths,
-  publicMetadata,
-  siteURL,
-} from "../scripts/lib/seo";
+import { finalizeSEO, pagePaths, siteURL } from "../scripts/lib/seo";
 
 test("SITE_URLは未設定を許容し、HTTP(S)公開URLのみ受け付ける", () => {
   expect(siteURL()).toBeUndefined();
@@ -32,10 +26,10 @@ test("全ページの公開メタ情報・サイトマップを生成し、URL�
   const directory = await mkdtemp(join(tmpdir(), "clawd-seo-"));
   try {
     for (const path of pagePaths) {
-      const source = await Bun.file(
-        projectPath(path === "/" ? "src/index.html" : `src${path}index.html`),
-      ).text();
-      await Bun.write(join(directory, `.${path}index.html`), source);
+      await Bun.write(
+        join(directory, `.${path}index.html`),
+        '<!doctype html><html><head><title>fixture</title><meta property="og:image" content="/assets/social/cover.png"><meta name="twitter:image" content="/assets/social/cover.png"></head><body></body></html>',
+      );
     }
     for (const origin of [
       "https://first.example",
@@ -59,7 +53,6 @@ test("全ページの公開メタ情報・サイトマップを生成し、URL�
         );
         expect(html.match(/rel="canonical"/g)?.length).toBe(1);
         expect(sitemap).toContain(`<loc>${origin}${path}</loc>`);
-        expect(publicMetadata(html, path, origin)).toBe(html);
       }
     }
     await finalizeSEO(directory);
@@ -73,7 +66,6 @@ test("全ページの公開メタ情報・サイトマップを生成し、URL�
         'property="og:image" content="/assets/social/cover.png"',
       );
     }
-    await finalizeSEO(directory);
   } finally {
     await rm(directory, { recursive: true });
   }

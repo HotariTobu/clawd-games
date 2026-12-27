@@ -23,7 +23,7 @@ export const pet: BrowserScenario = async (suite) => {
   );
 };
 
-export const petStroke: BrowserScenario = async ({ open }) => {
+export const petStroke: BrowserScenario = async ({ open, expectImage }) => {
   const page = await open("pet");
   const pet = page.locator(".pet-friend");
   const petRect = (await pet.boundingBox())!;
@@ -46,9 +46,11 @@ export const petStroke: BrowserScenario = async ({ open }) => {
     await page.mouse.move(px, py);
     await expect(pet).toHaveAttribute("data-mood", mood);
   }
+  await expectImage(page, ".pet-friend img", "clawd-love");
   await page.mouse.up();
   await page.clock.runFor(1500);
   await expect(pet).toHaveAttribute("data-mood", "relax");
+  await expectImage(page, ".pet-friend img", "clawd-blink-half");
   await page.clock.runFor(1500);
   await expect(pet).toHaveAttribute("data-mood", "idle");
 };

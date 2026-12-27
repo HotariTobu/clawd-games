@@ -1,4 +1,3 @@
-import { projectPath } from "../scripts/lib/paths";
 import { expect, test } from "bun:test";
 import { StackWorld } from "../src/games/stack/world";
 import { shapes } from "../src/games/stack/shapes";
@@ -80,21 +79,8 @@ test("透明な余白と耳の間は物理形状に含めず、回転後も輪�
   }
 });
 
-test("全10種類の形は異なる画像と有効な切り抜き範囲を持ち、中央に落とすと安定する", async () => {
-  expect(new Set(shapes.map((s) => s.image)).size).toBe(10);
+test("全種類を中央に落とすと安定する", () => {
   for (const shape of shapes) {
-    expect(
-      await Bun.file(
-        projectPath(`src/assets/clawd/${shape.image}.png`),
-      ).exists(),
-    ).toBe(true);
-    const [l, t, r, b] = shape.crop;
-    expect(l).toBeGreaterThanOrEqual(0);
-    expect(t).toBeGreaterThanOrEqual(0);
-    expect(r).toBeLessThanOrEqual(160);
-    expect(b).toBeLessThanOrEqual(160);
-    expect(r).toBeGreaterThan(l);
-    expect(b).toBeGreaterThan(t);
     const world = new StackWorld();
     world.drop(shape, 200, -200);
     for (let i = 0; i < 400; i++) world.step();

@@ -37,6 +37,7 @@ bun fmt --check
 ```
 
 `bun test`は開発サーバーとリポジトリ配下の公開パスの両方でブラウザシナリオを実行する。
+公開パス側は、輪郭とカバーを既存出力なしから生成した素材でビルドする。
 ローカルの整形には`bun fmt`を使う。
 
 ## 生成
@@ -68,9 +69,8 @@ GitHub Pagesの公開元を **GitHub Actions** にすると、`main`へのpush�
 `main`での手動実行も可能。PRでは検証・ビルドのみを実行する。
 ワークフローはGitHubから公開URLを受け取るため、`SITE_URL`の個別設定は不要。
 失敗時の記録はActionsの`test-failures`から取得できる。
-ブラウザ・輪郭・カバーの検証はPlaywright Testで実行し、失敗のレポート・画面・トレースを残す。
-輪郭の失敗には入力画像、保存済み／再生成の輪郭、問題座標・透明度・描画条件も添付する。
-`mask`は判定に使った画像の合成、`overlay`は輪郭を青、覆い漏れを赤、余分な領域を紫で示す。
+ブラウザ・素材レイアウトの検証はPlaywright Testで実行し、失敗のレポートを残す。
+ブラウザの失敗には画面・トレースも残す。
 ローカルのレポートは`test-results/<development|built|artwork>/report/index.html`。
 `bunx --bun --no-install playwright show-report test-results/development/report`で開く。
 保存先の変更には`ARTIFACT_DIR`を使う。Actionsではコミット・実行ID・再実行番号も記録する。
