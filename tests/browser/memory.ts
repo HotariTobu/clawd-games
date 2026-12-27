@@ -66,7 +66,7 @@ export const memory: BrowserScenario = async (suite) => {
     }
   }
   await expect(page.locator(".cycle-result output")).toHaveText(
-    `3ラウンド完了 · 挑戦回数：${totalTurns}回`,
+    `手数：${totalTurns}回`,
   );
   await completed(page, "memory");
   await expect(page.locator("#board")).toHaveAttribute("data-round", "1");
@@ -89,5 +89,7 @@ export const memoryReset: BrowserScenario = async ({
   await activate(page, '[data-index="0"]');
   await page.clock.runFor(1000);
   await expect(page.locator('[data-index="0"] img')).toBeVisible();
-  await expect(page.locator("#status")).toHaveText("1 / 3 · 0 / 3組 · 0回");
+  await expect(page.locator("#status")).toHaveText(
+    "1 / 3 · 0 / 3組 · 手数：0回",
+  );
 };

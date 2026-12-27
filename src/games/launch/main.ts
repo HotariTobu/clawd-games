@@ -69,7 +69,7 @@ function render() {
   );
   ui.focus.disabled(friend, phase !== "aim");
   field.dataset.phase = phase;
-  ui.status.textContent = `${level + 1} / ${cushions.length} · ${tries}回`;
+  ui.status.textContent = `${level + 1} / ${cushions.length} · 飛ばした回数：${tries}回`;
   guide();
 }
 function cancelInput() {

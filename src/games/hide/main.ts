@@ -4,7 +4,9 @@ import { asset } from "../../shared/assets";
 import { Hide } from "./model";
 import "./style.css";
 const ui = mountGame("hide");
-ui.board.innerHTML = '<div class="hide-room"></div>';
+ui.board.innerHTML =
+  '<div class="hide-room"></div><p class="hide-cue" role="status"></p>';
+const cue = ui.board.querySelector<HTMLElement>(".hide-cue")!;
 const room = ui.board.querySelector<HTMLDivElement>(".hide-room")!;
 let game = new Hide(),
   time = 0,
@@ -31,14 +33,23 @@ function layout() {
 }
 function render() {
   ui.board.dataset.phase = game.phase;
+  cue.textContent = {
+    idle: "",
+    peek: "この箱を覚えてね",
+    shuffle: "よく見てね",
+    guess: "どの箱かな？",
+    found: "見つけた！",
+    miss: "こっちだった！",
+    complete: "",
+  }[game.phase];
   ui.status.textContent =
     game.phase === "idle"
       ? ""
-      : `${game.round} / ${game.rounds} · × ${game.mistakes}`;
+      : `${game.round} / ${game.rounds} · 間違い：${game.mistakes}回`;
   if (game.phase === "complete")
     ui.finish({
       title: "クリア",
-      detail: `6回見つけた · 間違い：${game.mistakes}回`,
+      detail: `間違い：${game.mistakes}回`,
     });
   boxes.forEach((box, identity) => {
     ui.focus.disabled(box, game.phase !== "guess");

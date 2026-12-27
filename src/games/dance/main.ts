@@ -133,7 +133,10 @@ function render() {
     );
   });
   if (game.phase === "complete")
-    ui.finish({ title: "クリア", detail: `${game.rounds}つのダンス成功` });
+    ui.finish({
+      title: "クリア",
+      detail: `間違い：${game.mistakes}回 · お手本の見直し：${game.reviews}回`,
+    });
   ui.focus.hidden(replay, !input);
   result.innerHTML =
     game.phase === "success" || game.phase === "complete"

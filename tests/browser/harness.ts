@@ -81,6 +81,8 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
         "data-cycle",
         "ready",
       );
+      await expect(target.locator("#status")).toBeHidden();
+      await expect(target.locator("#controls")).toBeHidden();
       await expectFits(
         target,
         ".game-header a, .game-header button, .cycle-start",
@@ -113,12 +115,20 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
         "ready",
       );
       await expect(target.locator(".cycle-start")).toBeVisible();
+      await expect(target.locator(".cycle-overlay > :visible")).toHaveCount(1);
+      await expect(target.locator(".cycle-overlay > :visible")).toHaveClass(
+        "cycle-start",
+      );
       await press(target, ".cycle-start", input);
       await expect(target.locator("body")).toHaveAttribute(
         "data-cycle",
         "playing",
       );
       await expect(target.locator(".cycle-overlay")).toBeHidden();
+      if (await target.locator("#status").textContent()) {
+        await expect(target.locator("#status")).toBeVisible();
+        await expectFits(target, "#status");
+      }
       await expectFits(
         target,
         "#board, #controls button, .rotation-zone, #board button, .copy-dancer, .find-clue, .launch-cushion, .stack-next-wrap",
@@ -138,6 +148,8 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
       );
       await expectFits(target, ".cycle-start");
       await expect(target.locator("#board")).toHaveAttribute("inert", "");
+      await expect(target.locator("#status")).toBeHidden();
+      await expect(target.locator("#controls")).toBeHidden();
     }
     const pageSuffix = testInfo.project.metadata.pageSuffix ?? "";
     const base = (
@@ -199,8 +211,10 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
         page,
         ".cycle-result, .cycle-result h2, .cycle-result output, .cycle-actions a, .cycle-actions button",
       );
-      await expect(page.locator(".cycle-result output")).not.toBeEmpty();
       await expect(page.locator(".cycle-actions a")).toHaveText("ゲーム一覧へ");
+      await expect(page.locator(".cycle-result output")).not.toBeEmpty();
+      await expect(page.locator("#status")).toBeHidden();
+      await expect(page.locator("#controls")).toBeHidden();
       await press(page, ".cycle-actions button", "keyboard");
       await expect(page.locator("body")).toHaveAttribute(
         "data-cycle",

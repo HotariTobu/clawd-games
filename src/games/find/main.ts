@@ -26,7 +26,7 @@ let scene: HTMLDivElement;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 function status() {
-  ui.status.textContent = `${Math.min(round + 1, 10)} / 10 · × ${mistakes}`;
+  ui.status.textContent = `${Math.min(round + 1, 10)} / 10 · 間違い：${mistakes}回`;
 }
 function layout() {
   if (!scene || !cast.length) return;
@@ -90,7 +90,7 @@ function next() {
     locked = true;
     ui.finish({
       title: "クリア",
-      detail: `10体見つけた · 間違い：${mistakes}回`,
+      detail: `間違い：${mistakes}回`,
     });
     return;
   }
@@ -121,7 +121,7 @@ function next() {
           round++;
           button.classList.add("found");
           button.querySelector(".find-mark")!.textContent = "✓";
-          ui.status.textContent = `${round} / 10 · × ${mistakes}`;
+          ui.status.textContent = `${round} / 10 · 間違い：${mistakes}回`;
           ui.after(850, next);
         } else {
           if (button.classList.contains("wrong")) return;

@@ -20,6 +20,7 @@ let trayOrder: number[] = [];
 let level = 0,
   game = new Moving(rooms[0]),
   selected: number | null = null;
+let began = 0;
 let layout: Layout;
 let cancelAdvance: (() => void) | undefined;
 let loose: { x: number; y: number }[] = [];
@@ -104,7 +105,7 @@ function showPreview(x: number, y: number) {
 }
 function render() {
   if (!layout) return;
-  ui.status.textContent = `${level + 1} / ${rooms.length} · ${game.placements.filter(Boolean).length} / ${game.room.pieces.length}`;
+  ui.status.textContent = `${level + 1} / ${rooms.length}部屋 · ${game.placements.filter(Boolean).length} / ${game.room.pieces.length}体`;
   ui.board.dataset.complete = String(game.complete);
   ui.board.dataset.solvable = String(solvable);
   roomElement.classList.toggle("dead-end", !solvable);
@@ -183,19 +184,21 @@ function update() {
   solvable = game.solve() !== null;
   hover = null;
   render();
-  if (game.complete && !cancelAdvance)
+  if (game.complete && !cancelAdvance) {
+    const seconds = Math.ceil((performance.now() - began) / 1000);
     cancelAdvance = ui.after(900, () => {
       cancelAdvance = undefined;
       if (level === rooms.length - 1)
         ui.finish({
           title: "クリア",
-          detail: `${rooms.length}部屋のお引っ越し完了`,
+          detail: `かかった時間：${seconds}秒`,
         });
       else {
         level++;
         reset();
       }
     });
+  }
 }
 function put(x: number, y: number) {
   if (selected === null || game.complete) return;
@@ -429,7 +432,11 @@ ui.ready({
   reset: () => {
     rooms = generatedRooms();
     level = 0;
+    began = 0;
     reset();
+  },
+  start: () => {
+    began = performance.now();
   },
   stop: cancel,
 });

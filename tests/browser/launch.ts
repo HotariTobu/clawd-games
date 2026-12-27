@@ -177,7 +177,7 @@ export const launchCourse: BrowserScenario = async ({
     "data-phase",
     "flight",
   );
-  await expect(page.locator("#status")).toHaveText("1 / 5 · 1回");
+  await expect(page.locator("#status")).toHaveText("1 / 5 · 飛ばした回数：1回");
   await page.clock.runFor(3500);
   await expect(page.locator(".launch-field")).toHaveAttribute(
     "data-phase",

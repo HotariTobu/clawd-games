@@ -69,7 +69,7 @@ export const dance: BrowserScenario = async (suite) => {
     await page.clock.runFor(800);
   }
   await expect(page.locator(".cycle-result output")).toHaveText(
-    "6つのダンス成功",
+    "間違い：1回 · お手本の見直し：1回",
   );
   await completed(page, "dance");
 };

@@ -108,17 +108,15 @@ export const find: BrowserScenario = async (suite) => {
     if (i === 0) {
       const wrong = residents.findIndex((source) => source !== clue);
       await activate(page, `.find-resident[data-index="${wrong}"]`);
-      await expect(page.locator("#status")).toHaveText("1 / 10 · × 1");
+      await expect(page.locator("#status")).toHaveText("1 / 10 · 間違い：1回");
       await activate(page, `.find-resident[data-index="${wrong}"]`);
-      await expect(page.locator("#status")).toHaveText("1 / 10 · × 1");
+      await expect(page.locator("#status")).toHaveText("1 / 10 · 間違い：1回");
     }
     await activate(page, `.find-resident[data-index="${target}"]`);
     await page.clock.runFor(950);
   }
   assert.equal(targets.size, 10);
-  await expect(page.locator(".cycle-result output")).toHaveText(
-    "10体見つけた · 間違い：1回",
-  );
+  await expect(page.locator(".cycle-result output")).toHaveText("間違い：1回");
   await completed(page, "find");
 };
 
@@ -136,6 +134,6 @@ export const findReset: BrowserScenario = async ({ open, activate, start }) => {
   await activate(page, "#restart");
   await start(page);
   await page.clock.runFor(1000);
-  await expect(page.locator("#status")).toHaveText("1 / 10 · × 0");
+  await expect(page.locator("#status")).toHaveText("1 / 10 · 間違い：0回");
   assert.equal(await page.locator(".found").count(), 0);
 };

@@ -38,7 +38,7 @@ const cards = Array.from(
           if (session.complete)
             ui.finish({
               title: "クリア",
-              detail: `3ラウンド完了 · 挑戦回数：${session.totalTurns}回`,
+              detail: `手数：${session.totalTurns}回`,
             });
           else
             ui.focus.transition(ui.board, () => {
@@ -57,7 +57,7 @@ function render() {
   const game = session.game,
     count = pairCounts[session.round];
   ui.board.dataset.round = String(session.round + 1);
-  ui.status.textContent = `${session.round + 1} / ${pairCounts.length} · ${game.matched.size / 2} / ${count}組 · ${session.totalTurns}回`;
+  ui.status.textContent = `${session.round + 1} / ${pairCounts.length} · ${game.matched.size / 2} / ${count}組 · 手数：${session.totalTurns}回`;
   grid.style.setProperty("--columns", count === 3 ? "3" : "4");
   grid.style.setProperty("--rows", count === 6 ? "3" : "2");
   cards.forEach(({ button, image, back }, index) => {

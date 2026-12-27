@@ -7,6 +7,8 @@ export class Dance {
   sequence: Direction[] = [];
   entered = 0;
   round = 0;
+  mistakes = 0;
+  reviews = 0;
   readonly rounds = 6;
   readonly beat = 850;
   private began = 0;
@@ -33,6 +35,7 @@ export class Dance {
     }
   }
   start(now: number) {
+    this.mistakes = this.reviews = 0;
     this.round = 1;
     this.sequence = [];
     this.newSequence();
@@ -44,7 +47,9 @@ export class Dance {
     this.began = now;
   }
   replay(now: number) {
-    if (this.phase === "input") this.watch(now);
+    if (this.phase !== "input") return;
+    this.reviews++;
+    this.watch(now);
   }
   hit(
     direction: Direction,
@@ -52,6 +57,7 @@ export class Dance {
   ): "ignored" | "correct" | "wrong" | "matched" {
     if (this.phase !== "input") return "ignored";
     if (direction !== this.sequence[this.entered]) {
+      this.mistakes++;
       this.phase = "retry";
       this.began = now;
       return "wrong";

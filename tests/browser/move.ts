@@ -4,12 +4,20 @@ import { Moving, generatedRooms } from "../../src/games/move/model";
 import type { BrowserScenario } from "./harness";
 
 export const move: BrowserScenario = async (suite) => {
-  const { open, activate, completed } = suite;
+  const { open, activate, completed, restart, start } = suite;
   const page = await open("move");
+  await page.clock.runFor(7000);
+  await restart(page);
+  await page.clock.runFor(5000);
+  await start(page);
   const rooms = generatedRooms(() => 0);
   for (const [round, room] of rooms.entries()) {
     suite.step(`move: room ${round + 1}/${rooms.length}`);
-    await expectFits(page, ".move-piece, .move-room, .rotation-zone");
+    await expect(page.locator("#status")).toHaveText(
+      `${round + 1} / ${rooms.length}部屋 · 0 / ${room.pieces.length}体`,
+    );
+    await expectFits(page, "#status, .move-piece, .move-room, .rotation-zone");
+    await page.clock.runFor(1250);
     const model = new Moving(room, () => 0),
       solution = model.solve()!;
     for (const [i, placement] of solution.entries()) {
@@ -62,7 +70,7 @@ export const move: BrowserScenario = async (suite) => {
     await page.clock.runFor(1000);
   }
   await expect(page.locator(".cycle-result output")).toHaveText(
-    `${rooms.length}部屋のお引っ越し完了`,
+    "かかった時間：6秒",
   );
   await completed(page, "move");
 };

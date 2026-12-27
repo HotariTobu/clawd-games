@@ -78,3 +78,18 @@
 [data-game="hide"] [data-phase="complete"] .occupied .hidden-friend {
   transform: translateY(-10%);
 }
+
+.hide-cue {
+  position: absolute;
+  top: 8%;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(14px, 2.5vw, 18px);
+  font-weight: 600;
+  pointer-events: none;
+}
+body:not([data-cycle="playing"]) .hide-cue {
+  visibility: hidden;
+}

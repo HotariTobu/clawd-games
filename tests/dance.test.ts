@@ -22,15 +22,24 @@ test("間違いや見直しでは同じお手本を維持する", () => {
   game.tick(2300);
   const sequence = [...game.sequence];
   expect(game.hit("right", 2400)).toBe("wrong");
+  expect(game.mistakes).toBe(1);
+  expect(game.hit("right", 2500)).toBe("ignored");
   game.tick(3300);
+  expect(game.reviews).toBe(0);
   expect(game.phase).toBe("watch");
   expect(game.sequence).toEqual(sequence);
   game.tick(5600);
   game.replay(5700);
+  game.replay(5800);
+  expect(game.mistakes).toBe(1);
+  expect(game.reviews).toBe(1);
   expect(game.phase).toBe("watch");
   expect(game.sequence).toEqual(sequence);
   expect(game.entered).toBe(0);
   expect(game.round).toBe(1);
+  game.start(6000);
+  expect(game.mistakes).toBe(0);
+  expect(game.reviews).toBe(0);
 });
 test("毎回新しい並びを生成し、2〜7動作の6段階で完了する", () => {
   for (const random of [() => 0, () => 0.9, seededRandom(42)]) {
