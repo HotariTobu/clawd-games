@@ -8,12 +8,17 @@ test("カバーは現在のゲーム数と1件追加した構成で画像が画�
 }) => {
   const { coverHTML } = await import("../scripts/lib/cover");
   await page.setViewportSize({ width: 1200, height: 630 });
-  const png = Buffer.from(
-    await readFile(projectPath("src/assets/clawd/clawd.png")),
-  ).toString("base64");
-  for (const count of [games.length, games.length + 1]) {
+  const images = await Promise.all(
+    games.map(
+      async (game) =>
+        `data:image/png;base64,${(await readFile(projectPath(`src/assets/clawd/${game.image}.png`))).toString("base64")}`,
+    ),
+  );
+  for (const count of [images.length, images.length + 1]) {
     await page.setContent(
-      coverHTML(Array(count).fill(`data:image/png;base64,${png}`)),
+      coverHTML(
+        Array.from({ length: count }, (_, i) => images[i % images.length]),
+      ),
     );
     await page
       .locator("img")

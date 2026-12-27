@@ -2,41 +2,6 @@ import { variationBag } from "../../shared/variations";
 export type Piece = { width: number; height: number; image: string };
 export type Placement = { x: number; y: number; rotated: boolean };
 export type Room = { width: number; height: number; pieces: readonly Piece[] };
-export const rooms: readonly Room[] = [
-  {
-    width: 4,
-    height: 3,
-    pieces: [
-      { width: 1, height: 3, image: "clawd-dede" },
-      { width: 3, height: 1, image: "clawd-gunyari" },
-      { width: 2, height: 2, image: "clawd" },
-      { width: 1, height: 2, image: "clawd-de" },
-    ],
-  },
-  {
-    width: 5,
-    height: 4,
-    pieces: [
-      { width: 1, height: 4, image: "clawd-dede" },
-      { width: 2, height: 2, image: "clawd-cat" },
-      { width: 2, height: 2, image: "clawd-panda" },
-      { width: 3, height: 2, image: "clawd-gunyari" },
-      { width: 1, height: 2, image: "clawd-rabbit" },
-    ],
-  },
-  {
-    width: 5,
-    height: 5,
-    pieces: [
-      { width: 1, height: 4, image: "clawd-dede" },
-      { width: 2, height: 2, image: "clawd-cat" },
-      { width: 2, height: 2, image: "clawd-panda" },
-      { width: 3, height: 2, image: "clawd-gunyari" },
-      { width: 1, height: 2, image: "clawd-rabbit" },
-      { width: 5, height: 1, image: "clawd-noyounamono" },
-    ],
-  },
-];
 // Splitting a filled room guarantees a complete packing without rejecting unsolvable random sets.
 export function generatedRooms(random = Math.random): readonly Room[] {
   const square = variationBag(

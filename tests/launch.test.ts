@@ -37,17 +37,23 @@ test("ランダムな全クッションは画面内に収まり、下降中に�
           };
           const v = velocity(aim);
           const start = launchPoint(aim);
-          const disc = v.y * v.y + 2 * gravity * (cushion.y - start.y);
-          if (disc < 0) continue;
-          const t = (-v.y + Math.sqrt(disc)) / gravity;
-          if (
-            landed(
-              trajectory(v, t - 0.008, start),
-              trajectory(v, t + 0.008, start),
-              cushion,
-            )
-          )
-            reachable = true;
+          let previous = trajectory(v, 0, start);
+          for (let frame = 1; frame <= 180; frame++) {
+            const current = trajectory(v, frame / 60, start);
+            if (
+              current.y > previous.y &&
+              previous.y <= cushion.y &&
+              current.y >= cushion.y
+            ) {
+              const fraction =
+                (cushion.y - previous.y) / (current.y - previous.y);
+              const crossingX =
+                previous.x + fraction * (current.x - previous.x);
+              if (Math.abs(crossingX - cushion.x) <= cushion.width / 2 - 0.02)
+                reachable = true;
+            }
+            previous = current;
+          }
         }
       expect(reachable).toBe(true);
     }
@@ -97,4 +103,14 @@ test("引く量の上限を超えても発射点と速度は伸びず、放物�
       { x: 0.5, y: 0.6, width: 0.2 },
     ),
   ).toBe(false);
+});
+
+test("発射点・初速・放物運動は既知の値に一致する", () => {
+  const start = launchPoint({ x: -0.1, y: 0.1 });
+  expect(start.x).toBeCloseTo(0.09);
+  expect(start.y).toBeCloseTo(0.79);
+  expect(velocity({ x: -0.1, y: 0.1 })).toEqual({ x: 0.48, y: -0.48 });
+  const point = trajectory({ x: 0.4, y: -0.5 }, 1, { x: 0.2, y: 0.7 });
+  expect(point.x).toBeCloseTo(0.6);
+  expect(point.y).toBeCloseTo(0.61);
 });

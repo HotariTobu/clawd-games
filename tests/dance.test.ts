@@ -68,3 +68,18 @@ test("毎回新しい並びを生成し、2〜7動作の6段階で完了する",
     expect(game.round).toBe(1);
   }
 });
+
+test("異なる方向のお手本は順序どおりの入力だけを受け付ける", () => {
+  let index = 0;
+  const values = [0, 0.9];
+  const game = new Dance(() => values[index++ % values.length]);
+  game.start(0);
+  expect(game.sequence).toEqual(["left", "up"]);
+  game.tick(2300);
+  expect(game.hit("left", 2400)).toBe("correct");
+  expect(game.hit("left", 2500)).toBe("wrong");
+  game.tick(3400);
+  game.tick(5700);
+  expect(game.hit("left", 5800)).toBe("correct");
+  expect(game.hit("up", 5900)).toBe("matched");
+});

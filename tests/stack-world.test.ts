@@ -55,7 +55,9 @@ test("落下は1体ずつ一度だけ数え、除去して積み直せる", () =
 
 test("透明な余白と耳の間は物理形状に含めず、回転後も輪郭が追従する", async () => {
   const { default: Matter } = await import("matter-js");
-  for (const shape of shapes) {
+  for (const shape of shapes.filter((shape) =>
+    ["clawd-panda", "clawd-cat", "clawd-rabbit"].includes(shape.image),
+  )) {
     const world = new StackWorld();
     const body = world.drop(shape, 200, -200);
     const block = world.blocks[0];
@@ -69,12 +71,10 @@ test("透明な余白と耳の間は物理形状に含めず、回転後も輪�
           body.position.y + x * Math.sin(body.angle) + y * Math.cos(body.angle),
       };
     };
-    if (["clawd-panda", "clawd-cat", "clawd-rabbit"].includes(shape.image)) {
-      expect(Matter.Query.point([body], point(0.5, 0.05)).length).toBe(0);
-      Matter.Body.setAngle(body, 0.6);
-      expect(Matter.Query.point([body], point(0.5, 0.05)).length).toBe(0);
-      expect(Matter.Query.point([body], point(0.5, 0.6)).length).toBe(1);
-    }
+    expect(Matter.Query.point([body], point(0.5, 0.05)).length).toBe(0);
+    Matter.Body.setAngle(body, 0.6);
+    expect(Matter.Query.point([body], point(0.5, 0.05)).length).toBe(0);
+    expect(Matter.Query.point([body], point(0.5, 0.6)).length).toBe(1);
     world.dispose();
   }
 });
@@ -151,4 +151,59 @@ test("左右非対称の形は拡大・反転・回転しても空きと実体�
       }
       world.dispose();
     }
+});
+
+test("合成形状の拡大・反転・回転は既知の位置へ実体を移す", async () => {
+  const { default: Matter } = await import("matter-js");
+  const { outlines } = await import("../src/games/stack/outlines");
+  const previous = outlines.clawd;
+  try {
+    outlines.clawd = [[0, 0, 0.25, 1]];
+    for (const mirrored of [false, true])
+      for (const scale of [0.8, 1.2]) {
+        const world = new StackWorld();
+        try {
+          const body = world.drop(
+            { ...shapes[0], width: 100 * scale, height: 80 * scale, mirrored },
+            200,
+            -200,
+          );
+          const center = { ...body.position };
+          // A leftmost quarter has its center 37.5 units left of the sprite anchor.
+          expect(center.x).toBeCloseTo(200 + (mirrored ? 37.5 : -37.5) * scale);
+          const offset = world.blocks[0].spriteOffset;
+          const inside = {
+            x: offset.x + (mirrored ? 37.5 : -37.5) * scale,
+            y: offset.y,
+          };
+          const outside = {
+            x: offset.x + (mirrored ? -37.5 : 37.5) * scale,
+            y: offset.y,
+          };
+          for (const angle of [0, Math.PI / 2]) {
+            Matter.Body.setAngle(body, angle);
+            const transform = (point: { x: number; y: number }) => ({
+              x:
+                center.x +
+                point.x * Math.cos(angle) -
+                point.y * Math.sin(angle),
+              y:
+                center.y +
+                point.x * Math.sin(angle) +
+                point.y * Math.cos(angle),
+            });
+            expect(Matter.Query.point([body], transform(inside))).toHaveLength(
+              1,
+            );
+            expect(Matter.Query.point([body], transform(outside))).toHaveLength(
+              0,
+            );
+          }
+        } finally {
+          world.dispose();
+        }
+      }
+  } finally {
+    outlines.clawd = previous;
+  }
 });

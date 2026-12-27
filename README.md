@@ -18,11 +18,12 @@ http://localhost:3000/ で開く。
 ブラウザテスト・素材生成にはPlaywright管理のChromiumが必要。初回とPlaywright更新時に実行する：
 
 ```sh
-bunx --no-install playwright install chromium
+bunx --bun --no-install playwright install chromium
 ```
 
 ```sh
 bun test
+bunx --bun --no-install playwright test
 bun check
 bun lint --max-warnings=0
 bun fmt --check

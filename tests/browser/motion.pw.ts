@@ -1,10 +1,9 @@
+import { test, open, restart, start } from "./harness";
 import { seededRandom } from "../helpers/random";
 import assert from "node:assert/strict";
-import type { BrowserScenario } from "./harness";
 
-export const motion: BrowserScenario = async (suite) => {
-  const { open, start, restart } = suite;
-  const page = await open("find");
+test("広場は動きを減らす設定に従う", async ({ page }) => {
+  await open(page, "find");
   await page.evaluate(`Math.random = (${seededRandom.toString()})(12345)`);
   await restart(page, "mouse");
   await start(page, "mouse");
@@ -41,4 +40,4 @@ export const motion: BrowserScenario = async (suite) => {
     "Reduced motion must stop walking and frame animation as well as CSS motion",
   );
   await page.emulateMedia({ reducedMotion: "no-preference" });
-};
+});

@@ -1,12 +1,22 @@
 import { expect, test } from "bun:test";
 import {
   Moving,
-  rooms,
   generatedRooms,
   type Room,
   type Placement,
 } from "../src/games/move/model";
 import { seededRandom } from "./helpers/random";
+
+const room: Room = {
+  width: 4,
+  height: 3,
+  pieces: [
+    { width: 1, height: 3, image: "clawd-dede" },
+    { width: 3, height: 1, image: "clawd-gunyari" },
+    { width: 2, height: 2, image: "clawd" },
+    { width: 1, height: 2, image: "clawd-de" },
+  ],
+};
 
 function expectPacking(room: Room, placements: readonly Placement[]) {
   expect(placements.length).toBe(room.pieces.length);
@@ -30,15 +40,8 @@ function expectPacking(room: Room, placements: readonly Placement[]) {
   expect(cells.size).toBe(room.width * room.height);
 }
 
-test("固定の全部屋は隙間・重なり・はみ出しのない解を持つ", () => {
-  for (const room of rooms) {
-    const solution = new Moving(room, () => 0).solve();
-    expect(solution).not.toBeNull();
-    expectPacking(room, solution!);
-  }
-});
 test("お引っ越しは壁越え・重なりを拒否し、回転して収まるなら位置を保つ", () => {
-  const game = new Moving(rooms[0], () => 0);
+  const game = new Moving(room, () => 0);
   game.rotations.fill(false);
   expect(game.place(0, 0, 0)).toBe(true);
   expect(game.place(1, 0, 0)).toBe(false);
@@ -49,7 +52,7 @@ test("お引っ越しは壁越え・重なりを拒否し、回転して収ま�
 });
 
 test("残りが置けない合法配置と、解のある配置を区別する", () => {
-  const game = new Moving(rooms[0], () => 0);
+  const game = new Moving(room, () => 0);
   game.rotations.fill(false);
   expect(game.solve()).not.toBeNull();
   game.rotations[0] = true;
@@ -72,7 +75,7 @@ test("残りが置けない合法配置と、解のある配置を区別する",
   expect(game.complete).toBe(true);
 });
 test("衝突マスは重なりとはみ出しを返し、同じピース自身を除外する", () => {
-  const game = new Moving(rooms[0], () => 0);
+  const game = new Moving(room, () => 0);
   game.rotations.fill(false);
   game.place(0, 0, 0);
   expect(game.conflicts(0, 0, 0)).toEqual([]);

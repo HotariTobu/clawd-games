@@ -25,8 +25,9 @@ jobs:
       - run: bun check
       - run: bun lint --max-warnings=0
       - run: bun fmt --check
-      - run: bunx --no-install playwright install --with-deps chromium
+      - run: bunx --bun --no-install playwright install --with-deps chromium
       - run: bun test
+      - run: bunx --bun --no-install playwright test
         id: tests
         env:
           ARTIFACT_DIR: ${{ runner.temp }}/test-artifacts

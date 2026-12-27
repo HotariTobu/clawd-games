@@ -17,7 +17,7 @@ test("手や拘束を含む絵柄はかくれんぼや歩行の対象に含め�
   }
 });
 
-test("広場には鏡や手と一体になった絵柄を配置しない", () => {
+test("広場は全10問を異なる絵柄で出せ、鏡や手と一体の絵柄を配置しない", () => {
   const meadow = characters
     .filter((character) => character.meadow)
     .map((character) => character.image);

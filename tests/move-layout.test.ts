@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import { arrange, dropCell } from "../src/games/move/layout";
-import { rooms } from "../src/games/move/model";
+import { generatedRooms } from "../src/games/move/model";
+import { seededRandom } from "./helpers/random";
+const rooms = [() => 0, () => 1 - Number.EPSILON, seededRandom(42)].flatMap(
+  generatedRooms,
+);
 test("全回転の組合せで部屋と手元のマスサイズが同じで画面内に収まる", () => {
   for (const [width, height] of [
     [350, 650],
