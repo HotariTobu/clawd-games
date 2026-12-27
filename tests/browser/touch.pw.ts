@@ -162,6 +162,7 @@ test(
         "gotpointercapture",
         "lostpointercapture",
         "touchstart",
+        "touchmove",
         "touchend",
         "touchcancel",
         "click",

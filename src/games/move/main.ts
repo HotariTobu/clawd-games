@@ -355,6 +355,15 @@ ui.board.addEventListener("pointermove", (event) => {
     }
   }
 });
+// Claim the touch drag as well as the pointer stream so Chromium does not
+// treat the next tap as a gesture that merely stops a fling.
+ui.board.addEventListener(
+  "touchmove",
+  (event) => {
+    if (drag?.moved && event.cancelable) event.preventDefault();
+  },
+  { passive: false },
+);
 function rotatePiece(index: number, centerX: number, centerY: number) {
   game.remove(index);
   game.rotate(index);
