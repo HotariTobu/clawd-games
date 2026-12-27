@@ -12,6 +12,9 @@
 }
 * {
   box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 body {
   margin: 0;
@@ -47,8 +50,6 @@ a:focus-visible {
 img,
 canvas {
   image-rendering: pixelated;
-  user-select: none;
-  -webkit-user-drag: none;
 }
 button img {
   pointer-events: none;
