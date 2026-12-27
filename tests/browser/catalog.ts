@@ -7,7 +7,6 @@ export const catalog: BrowserScenario = async (suite) => {
   const { context, base, pageSuffix } = suite;
   const staticContext = await context({
     javaScriptEnabled: false,
-    viewport: { width: 390, height: 844 },
   });
   const staticPage = await staticContext.newPage();
   await staticPage.goto(`${base}/`, { waitUntil: "networkidle" });
@@ -21,7 +20,9 @@ export const catalog: BrowserScenario = async (suite) => {
     destinations.sort(),
     games.map((game) => `${base}/games/${game.id}${pageSuffix}`).sort(),
   );
-  await staticPage.locator("a.game-card").nth(1).click();
+  await staticPage
+    .locator(`a.game-card[href$="/games/find${pageSuffix}"]`)
+    .click();
   assert(staticPage.url().endsWith(`/games/find${pageSuffix}`));
 };
 

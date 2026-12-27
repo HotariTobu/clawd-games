@@ -14,7 +14,6 @@ import { memory, memoryReset } from "./memory";
 import { move, moveDrag } from "./move";
 import { launch, launchCourse, launchReset, launchTouch } from "./launch";
 import { stack, stackShapes, stackDrag } from "./stack";
-import { viewports } from "./viewports";
 import { motion } from "./motion";
 
 for (const [name, scenario] of [
@@ -41,13 +40,27 @@ for (const [name, scenario] of [
   ["広場はリセット後に前回の正解を引き継がない", findReset],
   ["神経衰弱はリセット後に前回のカード処理を引き継がない", memoryReset],
   ["発射はリセット後に前回の狙いを引き継がない", launchReset],
-  ...viewports,
   ["広場は動きを減らす設定に従う", motion],
   ["タッチで引っ張って離すと発射する", launchTouch],
   ["タッチでなでると反応し、リセット後に再開できる", petStrokeTouch],
   ["タッチで長押しするとつまみ、キャンセルすると元に戻る", petCancelTouch],
 ] as const) {
-  test(name, async ({ suite }) => {
+  const tag = [petStrokeTouch, petCancelTouch, launchTouch].includes(scenario)
+    ? "@touch"
+    : [
+          petStroke,
+          find,
+          hide,
+          dance,
+          memory,
+          move,
+          moveDrag,
+          launchCourse,
+          stackDrag,
+        ].includes(scenario)
+      ? "@layout"
+      : [];
+  test(name, { tag }, async ({ suite }) => {
     await scenario(suite);
   });
 }

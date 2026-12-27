@@ -5,6 +5,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test";
+import { expectFits } from "./layout";
 import { readFile } from "node:fs/promises";
 import { seededRandom } from "../helpers/random";
 import { environment } from "../helpers/diagnostics";
@@ -17,7 +18,6 @@ export type BrowserSuite = {
   context(options?: BrowserContextOptions): Promise<BrowserContext>;
   pageSuffix: string;
   base: string;
-  setViewport(viewport: { width: number; height: number }): void;
   gamePage(slug: GameId, touch?: boolean): Promise<Page>;
   open(slug: GameId): Promise<Page>;
   activate(page: Page, selector: string): Promise<void>;
@@ -37,7 +37,7 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
       testInfo.annotations.push({ type: "stage", description: name });
     };
     async function context(options: BrowserContextOptions = {}) {
-      const context = await browser.newContext(options);
+      const context = await browser.newContext({ viewport, ...options });
       contexts.push(context);
       context.on("page", (page) => {
         page.on("pageerror", (error) =>
@@ -50,7 +50,7 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
       });
       return context;
     }
-    let viewport = { width: 1000, height: 900 };
+    const viewport = testInfo.project.use.viewport!;
     async function gamePage(slug: GameId, touch = false) {
       step(
         `open ${slug}; viewport=${JSON.stringify(touch ? { width: 390, height: 844 } : viewport)}; clock=${touch ? "real" : "frozen"}`,
@@ -81,7 +81,10 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
         "data-cycle",
         "ready",
       );
-      await expect(target.locator(".cycle-start")).toBeVisible();
+      await expectFits(
+        target,
+        ".game-header a, .game-header button, .cycle-start",
+      );
       return target;
     }
     async function press(target: Page, selector: string, input: Input) {
@@ -116,6 +119,16 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
         "playing",
       );
       await expect(target.locator(".cycle-overlay")).toBeHidden();
+      await expectFits(
+        target,
+        "#board, #controls button, .rotation-zone, #board button, .copy-dancer, .find-clue, .launch-cushion, .stack-next-wrap",
+      );
+      expect(
+        await target.evaluate(() => ({
+          width: document.documentElement.scrollWidth,
+          height: document.documentElement.scrollHeight,
+        })),
+      ).toEqual(target.viewportSize());
     }
     async function restart(target: Page, input: Input = "keyboard") {
       await press(target, "#restart", input);
@@ -123,7 +136,8 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
         "data-cycle",
         "ready",
       );
-      await expect(target.locator(".cycle-start")).toBeVisible();
+      await expectFits(target, ".cycle-start");
+      await expect(target.locator("#board")).toHaveAttribute("inert", "");
     }
     const pageSuffix = testInfo.project.metadata.pageSuffix ?? "";
     const base = (
@@ -136,6 +150,9 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
         await readFile(projectPath(`src/assets/clawd/${name}.png`)),
       );
       await expect(target.locator(selector)).toBeVisible();
+      await target
+        .locator(selector)
+        .evaluate((image: HTMLImageElement) => image.decode());
       await expect
         .poll(async () => {
           const source = await target.locator(selector).getAttribute("src");
@@ -178,6 +195,10 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
       await expect(page.locator(".cycle-result h2")).toHaveText(
         slug === "stack" ? "おしまい" : "クリア",
       );
+      await expectFits(
+        page,
+        ".cycle-result, .cycle-result h2, .cycle-result output, .cycle-actions a, .cycle-actions button",
+      );
       await expect(page.locator(".cycle-result output")).not.toBeEmpty();
       await expect(page.locator(".cycle-actions a")).toHaveText("ゲーム一覧へ");
       await press(page, ".cycle-actions button", "keyboard");
@@ -204,9 +225,6 @@ export const test = baseTest.extend<{ suite: BrowserSuite }>({
         expectImage,
         start,
         restart,
-        setViewport(value) {
-          viewport = value;
-        },
       });
       expect(errors, "Uncaught page errors and HTTP failures").toEqual([]);
     } finally {

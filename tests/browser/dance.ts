@@ -1,3 +1,4 @@
+import { expectFits } from "./layout";
 import { expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import type { BrowserScenario } from "./harness";
@@ -17,6 +18,11 @@ export const dance: BrowserScenario = async (suite) => {
         .locator(".teacher")
         .getAttribute("data-pose"))!;
       sequence.push(direction);
+      await expectImage(
+        page,
+        ".teacher img",
+        direction === "up" ? "clawd-dance" : `clawd-dance-${direction}`,
+      );
       await expect(page.locator(".copy-turn")).toHaveText("お手本");
       await expect(page.locator(`[data-direction="${direction}"]`)).toHaveClass(
         /demonstrated/,
@@ -25,13 +31,8 @@ export const dance: BrowserScenario = async (suite) => {
       await page.clock.runFor(850);
     }
     await expect(page.locator(".copy-turn")).toHaveText("まねしてね");
-    assert.equal(
-      await page.locator(".light-partner").evaluate((e) => {
-        e.getAnimations().forEach((a) => a.finish());
-        return getComputedStyle(e).opacity;
-      }),
-      "1",
-    );
+    await expect(page.locator(".light-partner")).toHaveCSS("opacity", "1");
+    await expectFits(page, ".copy-dancer, .copy-keys button, #replay");
     if (n === 1) {
       await page.keyboard.press("ArrowRight");
       await expect(page.locator(".copy-turn")).toHaveText("もう一度見てみよう");

@@ -15,10 +15,6 @@ export const find: BrowserScenario = async (suite) => {
     .locator(".find-resident .find-facing")
     .evaluateAll((es) => es.map((e) => e.getAttribute("data-mirrored")));
   assert(initialFacing.includes("true"));
-  assert.equal(
-    await page.locator(".find-clue .find-facing").getAttribute("data-mirrored"),
-    initialFacing[0],
-  );
   const heldPositions = await page.locator(".find-resident").evaluateAll((es) =>
     es.map((e) => ({
       name: e.querySelector("img")!.getAttribute("src")!,

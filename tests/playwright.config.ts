@@ -30,6 +30,28 @@ export default defineConfig({
           stderr: "pipe",
         }
       : undefined,
+  projects:
+    target === "artwork"
+      ? [{ name: "artwork" }]
+      : [
+          ...[
+            [1440, 900],
+            [390, 844],
+            [320, 568],
+            [844, 390],
+            [667, 375],
+          ].map(([width, height]) => ({
+            name: `${width}x${height}`,
+            use: { viewport: { width, height } },
+            grepInvert: /@touch/,
+            ...(width === 1440 ? {} : { grep: /@layout/ }),
+          })),
+          {
+            name: "touch",
+            use: { viewport: { width: 390, height: 844 } },
+            grep: /@touch/,
+          },
+        ],
   workers: 1,
   retries: 0,
   forbidOnly: !!process.env.CI,

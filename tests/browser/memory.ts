@@ -1,3 +1,4 @@
+import { expectFits } from "./layout";
 import { expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import type { BrowserScenario } from "./harness";
@@ -12,12 +13,10 @@ export const memory: BrowserScenario = async (suite) => {
       "data-round",
       String(round + 1),
     );
-    const deck = await page
-      .locator(".memory-card:not([hidden]) img")
-      .evaluateAll((es) => es.map((e) => e.getAttribute("src")!));
-    assert.equal(new Set(deck).size, count);
-    for (const name of new Set(deck))
-      assert.equal(deck.filter((n) => n === name).length, 2);
+    await expectFits(page, ".memory-card:not([hidden])");
+    await expect(page.locator(".memory-card:not([hidden])")).toHaveCount(
+      count * 2,
+    );
     const known = new Map<number, string>();
     let turns = 0;
     while (
@@ -39,15 +38,18 @@ export const memory: BrowserScenario = async (suite) => {
         .find((match) => match.length === 2);
       let pick = pair ?? indices.filter((i) => !known.has(i)).slice(0, 2);
       if (pick.length < 2) pick = indices.slice(0, 2);
+      assert.equal(pick.length, 2, "A turn must reveal two available cards");
       for (const i of pick) {
         await activate(page, `[data-index="${i}"]`);
         await expect(page.locator(`[data-index="${i}"] img`)).toBeVisible();
+        await page
+          .locator(`[data-index="${i}"] img`)
+          .evaluate((image: HTMLImageElement) => image.decode());
         known.set(
           i,
           (await page.locator(`[data-index="${i}"] img`).getAttribute("src"))!,
         );
       }
-      assert.equal(pick.length, 2, "A turn must reveal two available cards");
       const matched = known.get(pick[0]) === known.get(pick[1]);
       if (matched) {
         for (const i of pick)

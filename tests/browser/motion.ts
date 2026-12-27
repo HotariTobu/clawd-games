@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import type { BrowserScenario } from "./harness";
 
 export const motion: BrowserScenario = async (suite) => {
-  const { open, start, restart, setViewport } = suite;
-  setViewport({ width: 390, height: 844 });
+  const { open, start, restart } = suite;
   const page = await open("find");
   await page.evaluate(`Math.random = (${seededRandom.toString()})(12345)`);
   await restart(page, "mouse");
