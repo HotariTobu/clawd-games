@@ -26,7 +26,7 @@ export default defineConfig({
           "bun test tests/find.test.ts tests/stack-world.test.ts tests/stack-swing.test.ts",
           "cp -R src source-before",
           "bun scripts/build.ts",
-          "bun node_modules/sirv-cli/bin.js public --host 127.0.0.1 --port 0 --no-logs --no-clear",
+          "bun scripts/serve-test-build.ts",
         ].join(" && "),
         wait: {
           stdout: /Local:\s+(?<clawd_test_origin>http:\/\/127\.0\.0\.1:\d+)/,

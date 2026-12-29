@@ -15,8 +15,7 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/bun": "^1.5.0",
-    "@types/matter-js": "^0.20.2",
-    "sirv-cli": "3.0.1"
+    "@types/matter-js": "^0.20.2"
   },
   "dependencies": {
     "matter-js": "^0.20.0"
