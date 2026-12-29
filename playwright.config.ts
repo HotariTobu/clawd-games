@@ -18,16 +18,7 @@ export default defineConfig({
       name: "build",
       testMatch: /build\.pw\.ts$/,
       webServer: {
-        command: [
-          'cd "$CLAWD_TEST_PROJECT"',
-          "bun scripts/generate-stack-outlines.ts",
-          "bun scripts/generate-find-silhouettes.ts",
-          "bun scripts/generate-cover.ts",
-          "bun test tests/find.test.ts tests/stack-world.test.ts tests/stack-swing.test.ts",
-          "cp -R src source-before",
-          "bun scripts/build.ts",
-          "bun scripts/serve-test-build.ts",
-        ].join(" && "),
+        command: "bun scripts/prepare-test-build.ts",
         wait: {
           stdout: /Local:\s+(?<clawd_test_origin>http:\/\/127\.0\.0\.1:\d+)/,
         },

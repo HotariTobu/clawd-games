@@ -1,8 +1,12 @@
-import { games } from "../../src/shared/catalog";
 import { icon } from "../../src/shared/icons";
-import { pages } from "./pages";
+import { gamePages, pages } from "./pages";
+import { basePath, escapeHTML } from "./site";
 
-export function renderPage(html: string, path: string): string {
+export function renderPage(
+  html: string,
+  path: string,
+  options: { published?: boolean; siteURL?: string } = {},
+): string {
   const page = pages.find((page) => page.path === path);
   if (!page) throw new Error(`Unknown page: ${path}`);
   html = html.replace(
@@ -30,10 +34,10 @@ export function renderPage(html: string, path: string): string {
   <!-- sharing:end -->`,
   );
   if (page.path === "index.html") {
-    const cards = games
+    const cards = gamePages
       .map(
-        (game) =>
-          `      <a class="game-card ${game.color}" href="/games/${game.id}"><div class="card-art ${game.id}"><img src="./assets/clawd/${game.image}.png" alt="" width="180" height="180"></div><div class="card-info"><h2>${game.title}</h2><span class="card-play" aria-hidden="true">${icon("play", "./assets/icons/play.svg")}</span></div></a>`,
+        ({ game, urlPath }) =>
+          `      <a class="game-card ${game.color}" href="${options.published ? `${basePath(options.siteURL)}${urlPath.slice(1)}` : urlPath.replace(/\/$/, "")}"><div class="card-art ${game.id}"><img src="./assets/clawd/${game.image}.png" alt="" width="180" height="180"></div><div class="card-info"><h2>${game.title}</h2><span class="card-play" aria-hidden="true">${icon("play", "./assets/icons/play.svg")}</span></div></a>`,
       )
       .join("\n");
     html = html.replace(
@@ -41,5 +45,26 @@ export function renderPage(html: string, path: string): string {
       `<nav id="game-grid" class="game-grid" aria-label="ゲーム一覧">\n${cards}\n    </nav>`,
     );
   }
-  return html;
+  return publicMetadata(html, page.urlPath, options.siteURL);
+}
+
+export function publicMetadata(
+  html: string,
+  path: string,
+  siteURL?: string,
+): string {
+  html = html
+    .replace(/\s*<link\b[^>]*rel="canonical"[^>]*>/g, "")
+    .replace(/\s*<meta\b[^>]*property="og:url"[^>]*>/g, "");
+  const image = escapeHTML(`${siteURL ?? ""}/assets/social/cover.png`);
+  html = html.replace(
+    /(<meta\b[^>]*(?:property="og:image"|name="twitter:image")\s+content=")[^"]*(")/g,
+    (_, before, after) => `${before}${image}${after}`,
+  );
+  if (!siteURL) return html;
+  const url = escapeHTML(`${siteURL}${path}`);
+  return html.replace(
+    "</head>",
+    `  <link rel="canonical" href="${url}">\n  <meta property="og:url" content="${url}">\n</head>`,
+  );
 }
