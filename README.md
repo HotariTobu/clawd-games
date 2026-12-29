@@ -58,3 +58,10 @@ canonical・共有用の絶対URL・サイトマップがビルド時に生成�
 GitHub Pagesの公開元を **GitHub Actions** にすると、`main`へのpushで検証・ビルド・公開する。
 `main`での手動実行も可能。PRでは検証・ビルドのみを実行する。
 ワークフローはGitHubから公開URLを受け取るため、`SITE_URL`の個別設定は不要。
+
+## 構成と変更箇所
+
+- ゲームごとのルールは `src/games/<id>/model.ts` など、共通の開始・終了処理は `src/shared/cycle.ts` と `ui.ts` に置く。
+- お引っ越しゲームは `main.ts` が進行とモデルの更新、`view.ts` がDOM描画と表示座標、`input.ts` がマウス・タッチ・キーボード入力を担当する。モデルとレイアウト計算はDOMに依存させない。
+- ページのタイトル・説明・公開パスは `scripts/lib/pages.ts`、HTML生成は `render-page.ts`、公開URLの検証・ベースパスは `site.ts` にまとめる。開発用の生成と公開ビルドは同じレンダラーを使い、公開リンクとメタ情報はBunでバンドルする前に確定する。ビルド後にHTMLを再編集せず、サイトマップだけを別途書き出す。
+- Playwrightの `tests/setup.ts` は壊した生成物を含む隔離プロジェクトを用意する。`scripts/prepare-test-build.ts` がその場所で素材の再生成・関連単体テスト・ソース保存・ビルドを順に実行し、`serve-test-build.ts` で配信する。リポジトリ本体のソースは書き換えない。
