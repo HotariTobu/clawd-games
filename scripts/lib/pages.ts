@@ -5,11 +5,20 @@ import {
   siteTitle,
 } from "../../src/shared/metadata";
 
+export const gamePages = games.map((game) => ({
+  game,
+  path: `games/${game.id}/index.html`,
+  urlPath: `/games/${game.id}/`,
+  title: `${game.title} · Clawd Games`,
+  description: descriptions[game.id],
+}));
+
 export const pages = [
-  { path: "index.html", title: siteTitle, description: siteDescription },
-  ...games.map((game) => ({
-    path: `games/${game.id}/index.html`,
-    title: `${game.title} · Clawd Games`,
-    description: descriptions[game.id],
-  })),
+  {
+    path: "index.html",
+    urlPath: "/",
+    title: siteTitle,
+    description: siteDescription,
+  },
+  ...gamePages,
 ];
